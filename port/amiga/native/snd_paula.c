@@ -208,9 +208,11 @@ static int   g_gems_state = 0;             /* 0 = czekam na FF, 1 = kod, 2 = arg
 static UBYTE g_gems_cmd = 0, g_gems_need = 0, g_gems_arg[16], g_gems_n = 0;
 static int   g_gems_init = 0;
 
+UWORD snd_gems_starts[256];               /* diagnostyka SNDLOG: liczba „10 nn” na sekwencję */
 static void gems_exec(void)
 {
     snd_stat_gems_cmds++;
+    if (g_gems_cmd == 0x10 && snd_gems_starts[g_gems_arg[0]] < 0xFFFF) snd_gems_starts[g_gems_arg[0]]++;
     switch (g_gems_cmd) {
     case 0x10: snd_cur_set = 0;            /* zestaw 0 = wybór po samym id (GEMS) */
                cmd_push(OP_PLAY, g_gems_arg[0], 0x7F, 0x100); snd_stat_play++; break;
@@ -221,6 +223,21 @@ static void gems_exec(void)
     case 0x0B: break;
     default:   snd_stat_gems_unknown++; break;
     }
+}
+
+/* Test: id grającego utworu (zestaw 1) albo -1. */
+int snd_music_id(void)
+{
+    for (int v = 0; v < SND_VOICES; v++)
+        if ((g_voices[v].active || g_voices[v].held) && g_voices[v].s && g_voices[v].s->set == 1) return g_voices[v].id;
+    return -1;
+}
+
+/* Test (opcja SNDTEST): komenda GEMS tak, jakby przyszła z bufora gry. */
+void snd_gems_test(UBYTE cmd, UBYTE id)
+{
+    g_gems_cmd = cmd; g_gems_arg[0] = id; g_gems_n = 1;
+    gems_exec();
 }
 
 void snd_gems_poll(const volatile UBYTE *z80)
@@ -315,6 +332,7 @@ static void process_cmds(void)
 
 static LONG g_mixl[SND_BUFLEN], g_mixr[SND_BUFLEN], g_mixm[SND_BUFLEN];
 ULONG snd_stat_mix_us = 0, snd_stat_mix_max_us = 0, snd_stat_mix_n = 0;
+ULONG snd_stat_mixblocks = 0, snd_stat_musicblocks = 0;   /* bloki miksera / w tym z grającą muzyką (zestaw 1) */
 
 /* Dodanie odcinka próbki o kroku 1,0 (najczęstszy przypadek: tempo $100):
    bez ułamka i bez sprawdzania końca na każdej próbce. */
@@ -340,7 +358,7 @@ static void mix_block14(int n)
         memset(g_mixr, 0, n * sizeof(LONG));
         return;
     }
-    int any_mono = 0;
+    int any_mono = 0, music_on = 0;
     memset(g_mixl, 0, n * sizeof(LONG));
     memset(g_mixr, 0, n * sizeof(LONG));
     memset(g_mixm, 0, n * sizeof(LONG));
@@ -348,6 +366,7 @@ static void mix_block14(int n)
         snd_voice_t *vc = &g_voices[v];
         if (!vc->active) continue;
         const snd_sample_t *s = vc->s;
+        if (s->set == 1) music_on = 1;
         const int st = s->stereo;
         const BYTE *L = s->data, *R = st ? s->data + s->samples : s->data;
         LONG *dl = st ? g_mixl : g_mixm, *dr = g_mixr;
@@ -386,6 +405,8 @@ static void mix_block14(int n)
         vc->pos = k; vc->frac = frac;
         snd_stat_voiceblocks++;
     }
+    snd_stat_mixblocks++;
+    if (music_on) snd_stat_musicblocks++;
     if (g_rot.on && g_rot.s && g_rot.s2 && snd_rotor_set == 10 && snd_rotor_vol > 0) {
         /* Prawdziwy wirnik: dwie pętle 4 s (wolny lot / pełna moc) mieszane
            według pp ($43..$7F), ton podnoszony krokiem odtwarzania do +15 %.

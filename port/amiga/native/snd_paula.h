@@ -34,6 +34,10 @@ ULONG us_snd_api_c(ULONG fn, ULONG d1, ULONG d2, ULONG d3, ULONG d4);
 
 /* RoboCop: komendy GEMS z bufora RAM-u Z80 (wołać raz na tyknięcie w tykaczu). */
 void snd_gems_poll(const volatile UBYTE *z80);
+void snd_gems_test(UBYTE cmd, UBYTE id);   /* test SNDTEST */
+int  snd_music_id(void);                   /* test: grający utwór (zestaw 1) albo -1 */
+extern ULONG snd_stat_mixblocks, snd_stat_musicblocks;
+extern UWORD snd_gems_starts[256];         /* SNDLOG: starty sekwencji */
 extern ULONG snd_stat_gems_cmds, snd_stat_gems_unknown;
 
 /* Statystyki do logu. */

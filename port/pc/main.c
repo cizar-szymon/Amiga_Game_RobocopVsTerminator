@@ -397,6 +397,8 @@ int main(int argc, char **argv)
     }
     extern uint8_t *md_pccov;
     { extern int md_dma_fill_off; if (getenv("US_NOFILL")) md_dma_fill_off = 1; }
+    { extern int md_statlog; if (getenv("US_STATUSLOG")) md_statlog = 1; }
+    { extern uint8_t md_pad_bit7; if (getenv("US_PADBIT7")) md_pad_bit7 = (uint8_t)(atoi(getenv("US_PADBIT7")) ? 0x80 : 0); }
     if (getenv("US_LUT1719")) {              /* jak na Amidze: kolory 17-19 na pióra 64-66 (test maski) */
         md_render_index_lut[17] = 64; md_render_index_lut[18] = 65; md_render_index_lut[19] = 66;
     }
@@ -670,6 +672,9 @@ int main(int argc, char **argv)
     }
 
     { extern uint32_t md_dma_fills; printf("[dma] wypełnienia VRAM: %u\n",(unsigned)md_dma_fills); }
+    { extern int md_statlog, md_statlog_n; extern uint32_t md_statlog_pc[], md_statlog_cnt[];
+      if (md_statlog) for (int k = 0; k < md_statlog_n; k++)
+          printf("[status] PC=%06X odczytów %u\n", (unsigned)md_statlog_pc[k], (unsigned)md_statlog_cnt[k]); }
     if (md_pccov) {                          /* US_PCCOV=plik: lista adresów wykonanych instrukcji */
         FILE *cf = fopen(getenv("US_PCCOV"), "w");
         int cnt = 0;

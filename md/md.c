@@ -257,8 +257,21 @@ static void vdp_control_write(uint16_t w)
     md.vdp.pending_second = 1;
 }
 
+#ifndef MD_NATIVE
+/* Diagnostyka PC (US_STATUSLOG): skąd gra czyta status VDP (PC, liczba) */
+int      md_statlog = 0;
+uint32_t md_statlog_pc[64], md_statlog_cnt[64]; int md_statlog_n = 0;
+#endif
 static uint16_t vdp_status_read(void)
 {
+#ifndef MD_NATIVE
+    if (md_statlog) {
+        int k;
+        for (k = 0; k < md_statlog_n; k++) if (md_statlog_pc[k] == md_cur_pc) break;
+        if (k == md_statlog_n && md_statlog_n < 64) { md_statlog_pc[k] = md_cur_pc; md_statlog_cnt[k] = 0; md_statlog_n++; }
+        if (k < 64) md_statlog_cnt[k]++;
+    }
+#endif
     /* bit 7 = przerwanie VBlank (F), bit 3 = trwa VBlank (zawsze – model), bit 0 = konsola PAL */
     return md.vdp.status | 0x0008 | (md.ntsc ? 0 : 0x0001);
 }
@@ -278,6 +291,7 @@ static uint32_t vdp_hv_counter_read(void)
  *  - TH = 0 -> Start(5) A(4) 0 0 D(1) U(0)
  * Bity „wciśnięty" to 0 (aktywne niskie).
  */
+uint8_t md_pad_bit7 = 0x80;   /* bit 7 odczytu pada (test: US_PADBIT7=0 na PC) */
 static uint8_t pad_read(const md_pad_t *p)
 {
     uint8_t up = p->up, dn = p->down, lf = p->left, rt = p->right;
@@ -289,7 +303,7 @@ static uint8_t pad_read(const md_pad_t *p)
     } else {
         out |= (!st << 5) | (!a  << 4) | /* 0 << 3 */ 0 | /* 0 << 2 */ 0 | (!dn << 1) | (!up);
     }
-    return out | 0x80;  /* bit 7 zawsze 1 */
+    return out | md_pad_bit7;
 }
 
 static void pad_write(md_pad_t *p, uint8_t v)

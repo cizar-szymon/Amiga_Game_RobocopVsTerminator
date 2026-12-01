@@ -4,6 +4,20 @@ RoboCop vs Terminator dla Amigi - historia wydan
 Bledy zglaszaj klawiszem F10 w grze (zapisuje stan gry i obraz). Podaj numer
 wydania ("Version RoboCop" w Shellu).
 
+0.04 (1.12.2026)
+- Muzyka kazdego poziomu gra przez caly poziom, razem z efektami
+  (takze szum, brzeczenie) i po utracie zycia.
+- Okno ustawien: Graj uruchamia gre i zamyka okno.
+- Joystick 2-przyciskowy w dwoch ukladach, trzecia akcja na Spacji:
+  "1 strzal, 2 bron, Spacja skok" albo "1 strzal, 2 skok, Spacja bron".
+- Po zamknieciu okna zgloszenia F10 gra wraca na swoj ekran.
+- Esc i opis zgloszenia F10 rozpoznaja rozgrywke na wszystkich poziomach.
+
+0.03 (1.12.2026)
+- Zgloszenie bledu F10: gra zapisuje pliki zgloszenia i otwiera na
+  Workbenchu okno WarpReport (e-mail, opis do 1000 znakow, Send / Exit).
+  Po zamknieciu okna gra wraca.
+
 0.02 (1.12.2026)
 - Obraz: wspolny kod Mega Drive taki sam jak w Urban Strike i Contrze
   (przezroczystosc wszystkich kolorow planu A i sprite'ow, wypelnianie

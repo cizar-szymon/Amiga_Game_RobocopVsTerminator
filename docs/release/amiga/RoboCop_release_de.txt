@@ -4,6 +4,22 @@ RoboCop vs Terminator fuer Amiga - Versionsgeschichte
 Fehler mit der Taste F10 im Spiel melden (speichert Spielstand und Bild).
 Die Versionsnummer angeben ("Version RoboCop" in der Shell).
 
+0.04 (1.12.2026)
+- Die Musik jedes Levels spielt durch das ganze Level, zusammen mit den
+  Effekten (auch Rauschen, Brummen) und nach einem verlorenen Leben.
+- Einstellungsfenster: Spielen startet das Spiel und schliesst das Fenster.
+- Joystick mit 2 Knoepfen in zwei Belegungen, die dritte Aktion auf der
+  Leertaste: "1 Schuss, 2 Waffe, Leertaste Sprung" oder "1 Schuss,
+  2 Sprung, Leertaste Waffe".
+- Nach dem Schliessen des F10-Berichtsfensters kehrt das Spiel auf seinen
+  Bildschirm zurueck.
+- Esc und der F10-Bericht erkennen das Spiel auf allen Levels.
+
+0.03 (1.12.2026)
+- Fehlerbericht F10: das Spiel speichert die Berichtsdateien und oeffnet auf
+  der Workbench das Fenster WarpReport (E-Mail, Beschreibung bis 1000
+  Zeichen, Send / Exit). Nach dem Schliessen geht das Spiel weiter.
+
 0.02 (1.12.2026)
 - Bild: der gemeinsame Mega-Drive-Code ist derselbe wie in Urban Strike und
   Contra (Transparenz aller Farben von Ebene A und Sprites, Fuellen des

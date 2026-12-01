@@ -13,10 +13,10 @@ game runs like the European console (PAL, 50 frames per second) on an RTG screen
 This is a test (beta) version.
 
 - the original game, full speed, on an RTG screen
-- a settings window: Paula or AHI sound, keyboard with changeable keys, joystick with 1 or 2 buttons,
-  CD32 pad
+- a settings window: Paula or AHI sound, keyboard with changeable keys, 2-button joystick (two layouts,
+  the third action on Space), CD32 pad
 - keys: cursor keys, Z fire, X jump, A change weapon, Return Start, P pause; Esc asks before quitting
-- **bug reports from the game**: F10 saves a picture and the state of the game
+- **bug reports from the game**: F10 saves a picture and the state of the game and opens the WarpReport window (e-mail, description) to send them to the game server
 
 ## Play it
 

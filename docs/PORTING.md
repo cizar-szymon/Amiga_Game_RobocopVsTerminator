@@ -21,6 +21,7 @@ Kod skopiowany z Urban Strike (`md/`, `port/pc/`, `port/amiga/native/`, `launche
 | 4 Optymalizacja | ✅ pełne tempo, render + wysłanie 12,7 → 9,9 ms na klatkę, wolne CPU w grze 13–22 → 31–39 % (z dźwiękiem 28–36 %) |
 | 5 Wydanie 0.01 (lokalnie) | ✅ `releases/amiga/RoboCopVsTerminator-0.01.zip` (132 KB, bez ROM-u i nagrań, 0 bajtów ROM-u), `private/RoboCopVsTerminator-0.01-full.zip` (30 MB: + ROM + 71 nagrań); test: UnZip na Amidze 1, `Version` 0.01 obu programów, okno startowe, gra z poleceniem okna. **Bez wysyłki** (GitHub, WARP HUB, RP4 – po decyzjach) |
 | 5 Wydanie 0.02 | ✅ poprawki `md/` z Contry (maska pióra 64, wypełnianie VRAM przez DMA), historia wydań PL/EN/DE; `releases/amiga/RoboCopVsTerminator-0.02.zip` (135 KB, 0 bajtów ROM-u), `private/RoboCopVsTerminator-0.02-full.zip` (30 MB); `check_release.py`: all the same in git; test: publiczny ZIP rozpakowany w `RAM:` Amigi 1, `Version` 0.02 obu programów, gra z AUTOSTART do poziomu 1 (4530 klatek, 0 fallbacków bus error), zamknięcie Ctrl-C. GitHub `main` (push na prośbę użytkownika przez koordynatora); RP4 robi koordynator |
+| 5 Wydanie 0.03 | ✅ F10 przez wspólny WarpReport (w szufladzie gry, bit E), opisy F10 PL/EN i README, historia wydań PL/EN/DE; `releases/amiga/RoboCopVsTerminator-0.03.zip` (150 KB, 0 bajtów ROM-u), `private/RoboCopVsTerminator-0.03-full.zip` (30 MB); `check_release.py`: all the same in git; test Amiga 1: publiczny ZIP w `RAM:`, `Version` 0.03 obu programów, AUTOSTART do poziomu 1, F10 → okno WarpReport na Workbenchu → Ctrl-C (rc 5) → gra dalej, 0 fallbacków |
 
 ## ROM
 
@@ -147,6 +148,73 @@ przewijany blitterem, sprite'y niskie (0,7 ms) i plany wysokie (1,1 ms).
   w kółko): `$02`, `$09`.** Do odsłuchu: miejsca zawinięcia, głośność (szczyt miksu 8192 = obcinanie
   przy muzyce + efektach).
 - Amiga 1: mikser 0,31 ms na tyknięcie, wolne CPU w grze 28–36 % (bez dźwięku 31–39 %).
+- **Błąd w 0.03: szum zamiast muzyki, po śmierci brak muzyki** (zgłoszenie użytkownika 1.12.2026, Amiga 2,
+  poziom 1; efekty dobre). Przyczyna: `snd_convert_rc.py` dawał zestaw 1 (muzyka) każdemu nagraniu dłuższemu
+  niż 10 s albo zapętlonemu, więc zapętlone **efekty** `25` (głośne brzęczenie, RMS 106), `26`, `2F` (dźwięk
+  awarii `$181EE8`), `30`, `41` (głośny szum, RMS ok. 98, płaskie widmo) były „muzyką”: ich start wyłączał
+  utwór poziomu, a stop (`12 41`, `12 25` – gra wysyła `12 25` po każdej śmierci) zostawiał ciszę. W grze
+  `25` i `2F` uruchamia kod tylko przy włączonych efektach (`$FFF1BF`), muzykę przy `$FFF1BE`; utwory
+  poziomów są w tablicy ROM `$2892` (wpisy po `$38`, słowo `+$1A`, numer podpoziomu `$FF008C`): `$00`, `$01`,
+  `$02`, `$05`–`$09` (+ `$2B`, `$4B`). Na PC (3 przejścia poziomu 1 i przebieg ze śmiercią do game over)
+  muzyka `$00` startuje raz w menu i gra przez cały poziom i śmierci.
+  Poprawka: zestaw 1 tylko dla `$00`–`$09` (`--music-ids`), pętle efektów zostają (zestaw 2 z pętlą);
+  `private/sounds/amiga/index.txt` zmieniony w 5 wierszach (stary: `private/sounds/index-0.03.txt`),
+  nagrania bez zmian. Test na Amidze 2 z opcją `SNDTEST=tyknięcie:kod:id,...` (komenda GEMS wstrzyknięta jak
+  z gry; w logu utwór przed komendą i „bloków miksera / z muzyką / utwór na końcu”), `10 41` w 1500, `12 41`
+  w 2000: **indeks 0.03** – w 2000 „utworem” jest `$41`, na końcu brak muzyki (bloki z muzyką 795 z 2638);
+  **nowy** – `$00` gra cały czas, także przy `10 25` / `12 25`, na końcu `$00` (1402 z 2635), 0 fallbacków.
+  Pełna paczka (RP4) musi dostać nowy `sounds/index.txt` (wydanie 0.04).
+- **Muzyka na wszystkich poziomach (Amiga 1, 1.12.2026, po poprawce):** poziomy 0–16 po kolei (`AUTOPOKE`
+  `$FF008C=n` w czasie odprawy, `AUTOSTART`, `AUTOPAD` – marsz, strzały, skoki, śmierci, `AUTOQUIT=6400`,
+  opcja `SNDLOG`: co 25 tyknięć rozgrywki próbka „czy gra utwór”, starty GEMS). Wynik: poziomy 0–14 –
+  utwór w 203–206 próbkach na ok. 205 (1 próbka na samym starcie poziomu), utwory zgodne z tablicą ROM i PC
+  (0/1/5 `$00`, 2/3 `$01`, 4/6 `$02`, 7/11/13/14 `$09`, 8 `$07`, 9 `$06`, 10 `$08`, 12 `$05`); w OCP (6) szum
+  `30` 4× i 6 śmierci bez utraty muzyki; 0 fallbacków. Poziomy 15 i 16 (sekretne) – tylko dżingiel
+  `2B` / `4B` na starcie, potem cisza: **tak samo w oryginale** (PC z nagraniem WAV: po dżinglu poziom ciszy).
+- **`rc_in_game()` rozpoznawało rozgrywkę tylko na poziomach 0, 1 i 13** (`$FFF0CC = 1`); na pozostałych
+  port nie widział gry: zamiana A/C broni w misji nie działała, Esc jak poza grą, F10 „in game: no”,
+  `AUTOSTART` pauzował grę Startem. Zrzuty RAM z PC (rozgrywka wszystkich poziomów, logo, tytuł, odprawa,
+  STAGE CLEAR, game over): `$FFF0E0 ≠ 0` w rozgrywce każdego poziomu, 0 poza nią → `rc_in_game` = `$FFF0E0 ≠ 0`.
+
+## Sterowanie joystickiem: bez 1 przycisku, trzecia akcja na Spacji (decyzja użytkownika 1.12.2026)
+
+- Gra potrzebuje trzech akcji (strzał, skok, zmiana broni), więc joystick 1-przyciskowy usunięty z programu
+  startowego. Lista: Klawiatura; „Joystick: 1 strzał, 2 broń, Spacja skok” (`JOY2A`); „Joystick: 1 strzał,
+  2 skok, Spacja broń” (`JOY2B`); Pad CD32. Zapisane `CONTROL=JOY1` program startowy zamienia na `JOY2B`
+  (gra nadal przyjmuje `JOY1` z Shella: Spacja = zmiana broni).
+- Gra: w `JOY2A`/`JOY2B` Spacja w rozgrywce = C (skok) / A (zmiana broni), poza rozgrywką = Start; klawisze
+  z listy (Z, X, A, Return, P) działają dalej.
+- Test WinUAE: stare ustawienia `JOY1` → okno pokazuje „1 Fire, 2 Jump, Space Weapon”, po Play
+  `CONTROL=JOY2B`; w grze Spacja przełącza broń (znacznik ikon); `CONTROL=JOY2A`: Spacja = skok.
+
+## Trafienia przeciwników – porównanie z MAME (1.12.2026, zgłoszenie gracza „przeciwnicy nie zawsze reagują”)
+
+- Punkty gry: ASCII, 7 cyfr pod `$FF008F` (log Amigi `[gra] punkty`).
+- 8 losowych skryptów walki w poziomie 1 (marsz, strzały w rytmie 8–20 klatek, skoki, zawracanie), punkty
+  w klatkach 2000 / 3000 / 4000 / 5400: MAME 0.289 (`play_script.lua`, zrzuty RAM), PC (`US_SCRIPT_FILE`),
+  Amiga w WinUAE (`APVBL` – nowa opcja testowa: `AUTOPAD` liczony w VBlankach dostarczonych grze, czyli
+  w klatkach gry jak na PC; log punktów w tych klatkach).
+
+| Przebieg | MAME | PC | Amiga (WinUAE) |
+|---|---|---|---|
+| 0 | 750/750/850/1780 | 750/750/850/1780 | 750/750/850/1770 |
+| 1 | 600/600/750/750 | to samo | to samo |
+| 2 | 600/600/600/600 | to samo | to samo |
+| 3 | 850/850/1050/1400 | 750/750/950/1300 | 850/850/1050/1400 |
+| 4 | 850/850/850/1150 | to samo | to samo |
+| 5 | 750/1050/1050/1150 | to samo | to samo |
+| 6 | 850/970/1150/1150 | to samo | 850/960/1150/1150 |
+| 7 | 750/850/950/950 | to samo | to samo |
+| suma | 8930 | 8830 | 8920 |
+
+  Trafienia działają jak w oryginale (różnice pojedynczych obiektów – rozjazd czasu, nie reguła).
+  Statycznie: gra nie używa bitów kolizji / przepełnienia sprite'ów VDP (status czyta tylko w czekaniu na DMA,
+  `$184F76`, bit 1); odwołania do licznika HV (`$12F1D4`, `$154BD5`) to dane, nie kod.
+- Różnica znaleziona przy okazji: odczyt pada (`$A10003`) ma w porcie bit 7 = 1, MAME 0 (`$FFF1E4/5`:
+  PC `B3/FF`, MAME `33/7F`). Gra testuje tylko bity 0–5 – bez wpływu (PC z `US_PADBIT7=0`: te same różnice).
+  Zostawione jak jest.
+- Możliwa przyczyna wrażenia gracza (niesprawdzona): klawisz / przycisk wciśnięty i puszczony w ciągu jednego
+  tyknięcia (< 20 ms) nie dociera do gry (stan pada liczony raz na tyknięcie).
 
 ## Testy wyjścia i pamięci (Amiga 1, 1.12.2026)
 
@@ -166,6 +234,57 @@ przewijany blitterem, sprite'y niskie (0,7 ms) i plany wysokie (1,1 ms).
   TO THE START”, drugie Esc – RESET gry do logo, F10 – okienko zgłoszenia, Esc – zapis `user/bugNNN/`
   (txt, bmp, bin) bez wysyłania. Wysyłka na serwer gier nie testowana (przedrostek `RoboCop-0.01` –
   serwer musi znać grę, repo `Amiga_GameSerwer`, do decyzji).
+
+## Zgłoszenia przez WarpReport (1.12.2026, MegaDrive_REPORT.md)
+
+Decyzja użytkownika: porty z Mega Drive zgłaszają błędy wspólnym programem `WarpReport` w szufladzie gry.
+Strona gry gotowa (`main_native.c`: `bug_ext_path`, `bug_external`, stan `BUG_EXT`):
+- F10 robi pauzę (VBlanki gry stoją, `snd_paused` daje ciszę) i zapisuje `user/bugNNN/` (txt, bmp, bin).
+- Jeśli jest `<katalog gry>WarpReport`, tykacz (osobny proces, domyślny kontekst MMU) wywołuje `WBenchToFront()`
+  i `SystemTags` z czekaniem: `WarpReport GAME="RoboCop vs Terminator" VERSION=RoboCop-<v> FILE "<txt>" "<bmp>" "<bin>"`.
+  Potem `ScreenToFront` ekranu gry (albo `WindowToFront`), `ActivateWindow`, wyrzucenie klawiszy z czasu
+  zgłoszenia i koniec pauzy. Czas gry liczy się w tyknięciach, więc po powrocie nie ma skoku.
+- Bez `WarpReport` zostaje dotychczasowe okienko zgłoszenia w grze.
+- Test na Amidze 1 z zaślepką (`C:Wait` jako `WarpReport`, kończy się od razu z rc 20): pliki bug001 zapisane,
+  linia polecenia w logu poprawna, gra po powrocie toczy się dalej, 0 fallbacków bus error. Pełny test po
+  dostarczeniu WarpReport (argumenty ostateczne od koordynatora).
+- Argumenty potwierdzone przez koordynatora (szablon `GAME/A,VERSION/A,KIND/K,FILE/K/M,LANG/K,SERVER/K,PUBSCREEN/K,EMAIL/K,TEXT/K,SEND/S`).
+  `make_release.sh` kopiuje `../MegaDrive_common/WarpReport/build/WarpReport` do szuflady (w ZIP-ie z bitem E).
+- **Do sprawdzenia:** Amiga 1 zawiesiła się po starcie `RoboCopNative` w `RAM:rctest` z prawdziwym WarpReport w szufladzie
+  (1.12.2026 ok. 11:45, F10 jeszcze nienaciśnięte; AmiAgent zerwał połączenie, ping działał). Ta sama komenda bez
+  WarpReport 15 min wcześniej działała. Przyczyna nieznana – sprawdzić po resecie Amigi 1. Test WarpReport na WinUAE.
+  **Wyjaśnione (12:20):** Amiga 1 nie była zawieszona – ta gra działała dalej 35 min (106 908 tyknięć, 0 fallbacków,
+  czyste wyjście Ctrl-C). Nie odpowiadał tylko AmiAgent przez sieć, najpewniej w czasie przełączania PC między sieciami.
+- WinUAE (1.12.2026): F10 → pliki `user/bug001` zapisane, WarpReport uruchomiony z gry, **rc 10 bez okna**: WarpReport
+  otwiera klasy ReAction w wersji 44, a w WinUAE `string.gadget` ma 41.16 (do poprawy w WarpReport, nie w grze).
+  Gra po rc 10 wraca i działa dalej. Wysyłka bez okna (`EMAIL=… TEXT=TEST SEND`) działa: serwer odpowiedział
+  `REPORTED 33` (zgłoszenie testowe do usunięcia). Okno z Esc i powrót z własnego ekranu gry – jeszcze do sprawdzenia.
+- **Amiga 2 (A4000 + Warp 7060), 1.12.2026, nowy WarpReport (md5 2d48f68d…)**: F10 w rozgrywce → okno
+  „RoboCop vs Terminator: report a bug” na Workbenchu (pliki bug001.txt, -screen.bmp, .bin), gra w pauzie; Ctrl-C
+  zamyka okno (rc 5), gra wraca, jej okno jest aktywne i gra toczy się dalej; 0 fallbacków bus error. Wysyłka
+  `TEXT="TEST RoboCop" SEND` z trzema plikami (bmp + bin = 212 KB): `REPORTED 36` (zgłoszenie testowe). Pamięć
+  Fast po teście i usunięciu plików: −112 B względem stanu sprzed testu (Chip bez zmian). Okno gry na Workbenchu;
+  powrót z własnego ekranu gry (pełny ekran) jeszcze nie sprawdzony.
+- **Błąd w 0.03: po zgłoszeniu z pełnego ekranu gra nie wracała na wierzch** (zgłoszenie użytkownika, Amiga 2,
+  1.12.2026; jego log: ekran CLUT, WarpReport rc 0). Zostawał Workbench, okno gry było aktywne, a gra grała dalej.
+  Przyczyna: test `Flags & WBENCHSCREEN` w `bug_external`, a `CUSTOMSCREEN` = `0x000F` też ma bit `WBENCHSCREEN`
+  (`0x0001`), więc zamiast `ScreenToFront` wykonywało się tylko `WindowToFront`. Poprawka: `(Flags & SCREENTYPE) !=
+  WBENCHSCREEN`. Odtworzone w WinUAE z `CLUT` przy rc 5 (ścieżka powrotu nie zależy od rc). Po poprawce WinUAE
+  i Amiga 2: F10 → okno na Workbenchu → Ctrl-C rc 5 → ekran gry z przodu i aktywny, 0 fallbacków.
+
+## Program startowy: Play zamyka okno (decyzja użytkownika 1.12.2026, wszystkie porty Mega Drive)
+
+- Play: zapis ustawień, szukanie ROM-u (brak → requester, okno zostaje), gra uruchamiana **asynchronicznie**
+  (`SystemTags` z `SYS_Asynch TRUE`, osobne uchwyty `NIL:` na wejście i wyjście, stos 65 536), a program startowy
+  zamyka okno i kończy się. Nieudany start (rc −1) → requester, okno zostaje. Odwraca to zachowanie z 30.11.2026
+  (okno czekało w czasie gry z zajętym wskaźnikiem i kończyło się razem z grą).
+- Do testu bez myszy: `tools/amiga/clickgad.c` (`clickgad "<początek tytułu>" <GadgetID>`, klik przez input.device;
+  Play w programie startowym ma ID 42).
+- Test 1.12.2026 (start z Shella – WBRun na WinUAE wymaga parm.library, Amiga 2 go nie ma; start z ikony do sprawdzenia):
+  WinUAE i Amiga 2: Play → okno startowe zamknięte, w `Status` tylko `RoboCopNative`, gra działa; po Ctrl-C gry
+  0 procesów. `Avail FLUSH` przed/po (drugi przebieg): WinUAE Chip 0, Fast +1040 B; Amiga 2 Chip 0, Fast −1168 B
+  (po usunięciu plików zgłoszenia; bufor logu w `RAM:`). Amiga 2 w tym samym przebiegu: F10 → WarpReport → Ctrl-C →
+  ekran gry z przodu.
 
 ## Pułapki tego portu
 

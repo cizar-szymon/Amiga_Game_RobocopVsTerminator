@@ -61,10 +61,15 @@ static const char *act_pl[9] = { "Gora", "Dol", "Lewo", "Prawo", "Bron (A)", "St
 static const char *act_en[9] = { "Up", "Down", "Left", "Right", "Weapon (A)", "Fire (B)", "Jump (C)", "Start", "Pause" };
 static const char **ACT = act_en;
 
-static STRPTR dev_pl[] = { "Klawiatura", "Joystick, 1 przycisk (strzal)", "Joystick 2 przyciski: 1 strzal + 2 skok",
-                           "Joystick 2 przyciski: 1 strzal + 2 bron", "Pad CD32", NULL };
-static STRPTR dev_en[] = { "Keyboard", "Joystick, 1 button (fire)", "Joystick 2 buttons: 1 Fire + 2 Jump",
-                           "Joystick 2 buttons: 1 Fire + 2 Weapon", "CD32 pad", NULL };
+/* Lista sterowania (użytkownik 1.12.2026): bez joysticka 1-przyciskowego (gra potrzebuje
+   trzech akcji). Joystick 2-przyciskowy: trzecia akcja na Spacji. Pozycje listy → tryb
+   (indeks ctl_opt) przez menu2ctl; zapisany stary tryb JOY1 staje się JOY2B. */
+static STRPTR dev_pl[] = { "Klawiatura", "Joystick: 1 strzal, 2 bron, Spacja skok",
+                           "Joystick: 1 strzal, 2 skok, Spacja bron", "Pad CD32", NULL };
+static STRPTR dev_en[] = { "Keyboard", "Joystick: 1 Fire, 2 Weapon, Space Jump",
+                           "Joystick: 1 Fire, 2 Jump, Space Weapon", "CD32 pad", NULL };
+static const int menu2ctl[4] = { 0, 3, 2, 4 };
+static int ctl2menu(int c) { for (int i = 0; i < 4; i++) if (menu2ctl[i] == c) return i; return 0; }
 static STRPTR port_pl[] = { "Port 2 (joystick)", "Port 1 (mysz)", NULL };
 static STRPTR port_en[] = { "Port 2 (joystick)", "Port 1 (mouse)", NULL };
 static STRPTR out_lbl[] = { "Paula", "AHI", NULL };
@@ -120,6 +125,7 @@ static void prefs_load(void)
         }
     }
     fclose(f);
+    if (P.control == 1) P.control = 2;            /* joystick 1-przyciskowy usunięty → 1 strzał, 2 skok */
 }
 
 static void prefs_save(void)
@@ -324,7 +330,7 @@ static int open_window(void)
     ng.ng_LeftEdge = lx; ng.ng_TopEdge = y; ng.ng_Width = win_w - 2 * lx; ng.ng_Height = fh + 6;
     ng.ng_GadgetText = NULL; ng.ng_GadgetID = G_DEVICE; ng.ng_Flags = 0;
     g = CreateGadget(CYCLE_KIND, g, &ng, GTCY_Labels, (ULONG)(T == txt_pl ? dev_pl : dev_en),
-                     GTCY_Active, P.control, TAG_DONE);
+                     GTCY_Active, ctl2menu(P.control), TAG_DONE);
     y += row_h + 8;
     for (int a = 0; a < 10; a++) {
         ng.ng_LeftEdge = bx; ng.ng_TopEdge = y; ng.ng_Width = bw; ng.ng_Height = fh + 4;
@@ -425,10 +431,20 @@ static int run_game(void)
              dir, rom, dir, P.ahi ? "AHI" : "PAULA", P.rotor_real ? "REAL" : "MD", ctl_opt[P.control],
              P.keys[0], P.keys[1], P.keys[2], P.keys[3], P.keys[4], P.keys[5], P.keys[6], P.keys[7], P.keys[8],
              P.keys[9], P.port ? 0 : 1, P.hud, P.pad[0], P.pad[1], P.pad[2], P.pad[3], P.pad[4]);
-    BPTR nil = Open("NIL:", MODE_NEWFILE);
-    LONG rc = SystemTags(cmd, SYS_Input, (ULONG)nil, SYS_Output, 0, NP_StackSize, 65536, TAG_DONE);
-    if (nil) Close(nil);
-    return rc != -1;
+    /* Start asynchroniczny: program startowy kończy się zaraz po uruchomieniu gry
+       (użytkownik 1.12.2026). Przy SYS_Asynch wejście i wyjście muszą być osobnymi
+       uchwytami; po udanym starcie zamyka je system, po nieudanym – my. */
+    BPTR in = Open("NIL:", MODE_OLDFILE), out = Open("NIL:", MODE_NEWFILE);
+    LONG rc = -1;
+    if (in && out)
+        rc = SystemTags(cmd, SYS_Input, (ULONG)in, SYS_Output, (ULONG)out,
+                        SYS_Asynch, TRUE, NP_StackSize, 65536, TAG_DONE);
+    if (rc == -1) {
+        if (in) Close(in);
+        if (out) Close(out);
+        return 0;
+    }
+    return 1;
 }
 
 int main(void)
@@ -492,7 +508,7 @@ int main(void)
                     if (id == G_OUT) P.ahi = code;
                     else if (id == G_ROTOR) P.rotor_real = (gad->Flags & GFLG_SELECTED) != 0;
                     else if (id == G_DEVICE) {
-                        P.control = code; set_disabled(); sel_reset(); open_lowlevel();
+                        P.control = menu2ctl[code < 4 ? code : 0]; set_disabled(); sel_reset(); open_lowlevel();
                         memset(lamp_key, 0, sizeof lamp_key); draw_lamps(1);
                     }
                     else if (id == G_PORT) { P.port = code; open_lowlevel(); }
@@ -521,15 +537,12 @@ int main(void)
                     }
                     else if (id == G_SAVE) prefs_save();
                     else if (id == G_PLAY) {
-                        /* Okno zostaje otwarte w czasie gry (użytkownik 30.11.2026:
-                           „program startowy się zamyka”); gra na własnym ekranie,
-                           okno czeka z zajętym wskaźnikiem i wraca po jej końcu. */
+                        /* Play: gra startuje w tle, a program startowy się zamyka
+                           (użytkownik 1.12.2026; wcześniej okno czekało z zajętym
+                           wskaźnikiem do końca gry). Okno zostaje tylko wtedy, gdy
+                           gra nie ruszyła albo nie ma ROM-u. */
                         prefs_save();
-                        SetWindowPointer(win, WA_BusyPointer, TRUE, TAG_DONE);
                         int ok = run_game();
-                        SetWindowPointer(win, TAG_DONE);
-                        struct IntuiMessage *mm;              /* kliknięcia z czasu gry – pominąć */
-                        while ((mm = GT_GetIMsg(win->UserPort))) GT_ReplyIMsg(mm);
                         waiting = -1; waiting_pad = 0;
                         if (ok != 1) {                        /* 0 nie ruszyła, 2 brak ROM-u */
                             struct EasyStruct es = { sizeof(struct EasyStruct), 0, (UBYTE *)"RoboCop vs Terminator",
@@ -538,8 +551,7 @@ int main(void)
                             ActivateWindow(win);
                             break;                            /* gra nie ruszyła – okno zostaje */
                         }
-                        /* okno startowe kończy pracę razem z grą (użytkownik 30.11.2026) */
-                        done = 1;
+                        done = 1;                             /* gra ruszyła: koniec programu startowego */
                         break;
                     }
                     else if (id == G_QUIT) done = 1;

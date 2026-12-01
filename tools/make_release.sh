@@ -6,6 +6,7 @@
 #   releases/amiga/RoboCopVsTerminator/            to samo rozpakowane (w gicie, bajt w bajt jak ZIP):
 #       RoboCop, RoboCop.info                      okno startowe (główny program, $VER) i jego ikona
 #       RoboCopNative                              gra
+#       WarpReport                                 wspólny program zgłoszeń błędów (F10)
 #       rom/ReadMe.txt, sounds/ReadMe.txt          puste szuflady na ROM i nagrania gracza
 #       doc/, doc.info                             opisy PL/EN, historia wydań, Install.txt, COPYING
 #   private/RoboCopVsTerminator-<v>-full.zip       to samo + rom/robocop.md + sounds/ (tylko na tym PC i RP4)
@@ -36,6 +37,10 @@ mkdir -p "$R/$G/doc" "$R/$G/rom" "$R/$G/sounds"
 cp "$L" "$R/$G/$P"
 cp port/amiga/launcher/RoboCop.info "$R/$G/$P.info"
 cp "$N" "$R/$G/RoboCopNative"
+# wspólny program zgłoszeń błędów (F10), MegaDrive_REPORT.md; bez ikony
+WR=../MegaDrive_common/WarpReport/build/WarpReport
+[ -f "$WR" ] || { echo "$WR missing: build WarpReport first" >&2; exit 1; }
+cp "$WR" "$R/$G/WarpReport"
 cp "$D/rom_ReadMe.txt" "$R/$G/rom/ReadMe.txt"
 cp "$D/sounds_ReadMe.txt" "$R/$G/sounds/ReadMe.txt"
 cp "$D/Install.txt" "$D/$P.txt" "$D/${P}_en.txt" "$D/${P}_release.txt" "$D/${P}_release_en.txt" "$D/${P}_release_de.txt" "$R/$G/doc/"

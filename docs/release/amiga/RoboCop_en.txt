@@ -27,9 +27,9 @@ STARTING
 Double-click "RoboCop". A settings window opens:
 
 - Sound: Paula (fastest) or AHI.
-- Controls: keyboard (keys can be changed), 1-button joystick, 2-button
-  joystick (two layouts), CD32 pad (buttons can be changed).
-- Play starts the game and saves the settings. The window closes with the game.
+- Controls: keyboard (keys can be changed), 2-button joystick (two layouts),
+  CD32 pad (buttons can be changed).
+- Play saves the settings, starts the game and closes the window.
 
 The game runs like a European Mega Drive (PAL, 50 frames per second).
 
@@ -47,10 +47,13 @@ KEYS (default)
             outside the game: question, second Esc quits
   F10       bug report (below)
 
-Joystick:
-- 1 button: fire; jump X, change weapon A on the keyboard.
-- 2 buttons "1 Fire + 2 Jump" or "1 Fire + 2 Weapon".
-- Outside the game (title, briefing) fire works as Start.
+2-button joystick (the game needs three actions, the third one is on Space):
+- "1 Fire, 2 Weapon, Space Jump": button 1 fire, button 2 change weapon,
+  Space jump.
+- "1 Fire, 2 Jump, Space Weapon": button 1 fire, button 2 jump, Space
+  change weapon.
+- Outside the game (title, briefing) fire and Space work as Start.
+- The keys listed above (Z, X, A, Return, P) still work.
 
 CD32 pad: red = fire, blue = jump, green = weapon, Play = Start, yellow =
 pause (can be changed in the settings window).
@@ -60,8 +63,11 @@ BUG REPORTS (F10)
 -----------------
 F10 stops the game and saves the drawer user/bugNNN in the game drawer:
 bugNNN.txt (version, your Amiga, settings, game state), bugNNN-screen.bmp
-(picture) and bugNNN.bin (console state). With TCP/IP you can add a
-description and send the report to the game server. Always give the version
+(picture) and bugNNN.bin (console state). Then the WarpReport window opens on
+the Workbench: your e-mail (remembered for the next time) and a description
+of up to 1000 letters. "Send" sends the report with these files to the game
+server (needs TCP/IP), "Exit" closes the window without sending. When the
+window closes, the game goes on. Always give the version
 number (settings window, "Version RoboCop" in the Shell).
 
 

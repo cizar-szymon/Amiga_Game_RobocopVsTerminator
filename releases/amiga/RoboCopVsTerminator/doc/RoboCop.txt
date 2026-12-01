@@ -27,9 +27,9 @@ URUCHOMIENIE
 Kliknij dwa razy "RoboCop". Otwiera sie okno ustawien:
 
 - Dzwiek: Paula (najszybsza) albo AHI.
-- Sterowanie: klawiatura (klawisze do zmiany), joystick 1-przyciskowy,
-  joystick 2-przyciskowy (dwa rodzaje), pad CD32 (przyciski do zmiany).
-- Graj uruchamia gre i zapisuje ustawienia. Okno zamyka sie razem z gra.
+- Sterowanie: klawiatura (klawisze do zmiany), joystick 2-przyciskowy
+  (dwa uklady), pad CD32 (przyciski do zmiany).
+- Graj zapisuje ustawienia, uruchamia gre i zamyka okno.
 
 Gra dziala jak europejska konsola Mega Drive (PAL, 50 klatek na sekunde).
 
@@ -47,10 +47,13 @@ KLAWISZE (domyslne)
             poza gra: pytanie, drugie Esc konczy gre
   F10       zgloszenie bledu (nizej)
 
-Joystick:
-- 1 przycisk: strzal; skok X, zmiana broni A na klawiaturze.
-- 2 przyciski "1 strzal + 2 skok" albo "1 strzal + 2 bron".
-- Poza gra (tytul, odprawa) ogien dziala jak Start.
+Joystick 2-przyciskowy (gra potrzebuje trzech akcji, trzecia na Spacji):
+- "1 strzal, 2 bron, Spacja skok": przycisk 1 strzal, przycisk 2 zmiana
+  broni, Spacja skok.
+- "1 strzal, 2 skok, Spacja bron": przycisk 1 strzal, przycisk 2 skok,
+  Spacja zmiana broni.
+- Poza gra (tytul, odprawa) ogien i Spacja dzialaja jak Start.
+- Klawisze z listy wyzej (Z, X, A, Return, P) dzialaja dalej.
 
 Pad CD32: czerwony = strzal, niebieski = skok, zielony = bron, Play = Start,
 zolty = pauza (do zmiany w oknie ustawien).
@@ -60,8 +63,10 @@ ZGLASZANIE BLEDOW (F10)
 -----------------------
 F10 zatrzymuje gre i zapisuje szuflade user/bugNNN w szufladzie gry:
 bugNNN.txt (wersja, Twoja Amiga, ustawienia, stan gry), bugNNN-screen.bmp
-(obraz) i bugNNN.bin (stan konsoli). Gdy dziala TCP/IP, mozna dopisac opis
-i wyslac zgloszenie na serwer gier. Podaj zawsze numer wersji (okno ustawien,
+(obraz) i bugNNN.bin (stan konsoli). Potem na Workbenchu otwiera sie okno
+programu WarpReport: Twoj e-mail (zapamietany na nastepny raz) i opis do
+1000 znakow. "Send" wysyla zgloszenie z tymi plikami na serwer gier (potrzebne
+TCP/IP), "Exit" zamyka okno bez wysylania. Po zamknieciu okna gra wraca. Podaj zawsze numer wersji (okno ustawien,
 "Version RoboCop" w Shellu).
 
 

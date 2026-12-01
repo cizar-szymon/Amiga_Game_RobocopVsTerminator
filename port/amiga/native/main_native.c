@@ -59,8 +59,12 @@ static int rc_in_game(void)
        gry), 0 na logo, tytule, odprawach i „STAGE CLEAR” (zrzuty RAM z PC co 1000 klatek,
        tools/analysis/find_state_byte.py). Okno VDP nie wystarcza: na poziomie 2 pasek
        nie jest w oknie, a na odprawie R18 zostaje $03. */
+    /* 1.12.2026: $FFF0CC = 1 tylko na poziomach 0, 1 i 13 (PC, zrzuty RAM w rozgrywce
+       wszystkich poziomów) – na pozostałych port nie widział rozgrywki (zamiana A/C broni,
+       Esc, AUTOSTART pauzował grę). $FFF0E0 ≠ 0 w rozgrywce każdego poziomu (1, chwilami 3),
+       0 na logo, tytule, odprawie i po STAGE CLEAR. */
     const uint8_t *g = gram_base_rc();
-    return g && g[0xF0CC] == 1 && g[0xF0E0] == 1;
+    return g && g[0xF0E0] != 0;
 }
 
 static const char *g_snd_dir = NULL;   /* SOUND=katalog z index.txt i *.snd; brak = cisza */
@@ -724,6 +728,26 @@ static ULONG    g_autoquit = 0;
 typedef struct { ULONG f, a, v; int sz; } poke_t;
 static poke_t g_poke[32];
 static int    g_poke_n = 0;
+/* SNDTEST=tick:kod:id,... (test): komenda GEMS (10 start, 12 stop) w danym tyknięciu, w logu grający utwór */
+static struct { ULONG f; UBYTE cmd, id; } g_sndtest[16];
+static int g_sndtest_n = 0;
+/* SNDLOG (test): co 25 tyknięć w rozgrywce – czy gra utwór (zestaw 1) i który; w logu na końcu */
+static int   g_apvbl = 0;   /* APVBL: AUTOPAD liczony w VBlankach gry */
+static int   g_sndlog = 0;
+static ULONG g_sl_in = 0, g_sl_mus = 0, g_sl_id[256];
+static void sndtest_parse(const char *s)
+{
+    while (*s && g_sndtest_n < 16) {
+        unsigned long f, c, i;
+        if (sscanf(s, "%lu:%lx:%lx", &f, &c, &i) == 3) {
+            g_sndtest[g_sndtest_n].f = f; g_sndtest[g_sndtest_n].cmd = (UBYTE)c; g_sndtest[g_sndtest_n].id = (UBYTE)i;
+            g_sndtest_n++;
+        }
+        const char *c2 = strchr(s, ',');
+        if (!c2) break;
+        s = c2 + 1;
+    }
+}
 static void autopoke_parse(const char *s)
 {
     while (*s && g_poke_n < 32) {
@@ -863,7 +887,7 @@ static int menu_main_now(void)
 static ULONG g_dbg_joy_n = 0, g_dbg_red_n = 0, g_dbg_mis_n = 0, g_dbg_menu_n = 0, g_dbg_type = 0;
 
 /* stan okienka zgłoszenia F10 (pełna obsługa niżej, przy tick_frame) */
-enum { BUG_NONE = 0, BUG_EDIT, BUG_SEND, BUG_DONE };
+enum { BUG_NONE = 0, BUG_EDIT, BUG_SEND, BUG_DONE, BUG_EXT };
 static volatile int g_bug = BUG_NONE;
 static int g_bug_close_req = 0;            /* joystick zamyka okienko wyniku */
 
@@ -891,6 +915,15 @@ static void input_key(UWORD code, uint8_t *kb)
     if (g_esc_ask && down) { esc_cancel(); return; }               /* inny klawisz = nie kończ */
     if (key == 0x58) {                                             /* F9: pomiar planu B */
         if (down) { extern int md_render_bcache; md_render_bcache ^= 1; g_bc_toggles++; }
+        return;
+    }
+    if (key == 0x40 && (g_control == CTL_JOY2A || g_control == CTL_JOY2B || g_control == CTL_JOY1)) {
+        /* Joystick 2-przyciskowy, trzecia akcja na Spacji (użytkownik 1.12.2026):
+           JOY2A (1 strzał, 2 broń) – Spacja = skok (C); JOY2B (1 strzał, 2 skok) – Spacja =
+           zmiana broni (A). Poza misją Spacja = Start, jak ogień joysticka. */
+        static int jsp = 0;                          /* przycisk MD trzymany Spacją */
+        if (!down) { if (jsp) { kb[jsp] = 0; jsp = 0; } return; }
+        if (!jsp) { jsp = !rc_in_game() ? 7 : (g_control == CTL_JOY2A ? 6 : 4); kb[jsp] = 1; }
         return;
     }
     int a = g_key_action[key] - 1;
@@ -1017,8 +1050,8 @@ static const uint8_t g_hud_font[16][4] = {          /* 3×4 */
     { 0, 2, 0, 2 },   /* : */
     { 0, 0, 0, 0 },   /* spacja */
 };
-/* przyciski portu (w misji A i C zamienione względem gry, patrz md_pad1_set):
-   A = GUN, B = HYDRA, C = HELLFIRE (użytkownik 30.11.2026) */
+/* nazwy broni dla napisu joysticka (napis wyłączony w programie startowym; przyciski
+   gry: A = zmiana broni, B = strzał, C = skok – zamiany A/C już nie ma) */
 static const char *const g_hud_name[3] = { "GUN", "HYDRA", "HELLFIRE" };
 
 static void hud_text(uint8_t *fb, int x0, int y0, const char *txt, int col)
@@ -1273,6 +1306,56 @@ static void bug_save_txt(void)
 
 static void bug_prefs_path(char *b, int n) { snprintf(b, n, "%suser/report.prefs", g_gamedir); }
 
+/* Wspólny program zgłoszeń WarpReport (decyzja użytkownika 1.12.2026, MegaDrive_REPORT.md):
+   leży w szufladzie gry. Gdy go nie ma, zostaje okienko zgłoszenia w grze (niżej). */
+static void bug_close(void);
+static int bug_ext_path(char *b, int n)
+{
+    snprintf(b, n, "%sWarpReport", g_gamedir);
+    BPTR l = Lock((STRPTR)b, ACCESS_READ);
+    if (!l) return 0;
+    UnLock(l);
+    return 1;
+}
+
+/* F10 z WarpReport: gra już stoi (pauza, pliki zapisane). Tykacz (osobny proces,
+   kontekst MMU domyślny) przełącza na Workbench, uruchamia program i czeka na jego
+   koniec – gra w tym czasie nie dostaje VBlanków, a czas gry liczy się w tyknięciach,
+   więc po powrocie nie ma skoku. Dźwięk: snd_paused (proces dźwięku daje ciszę). */
+static void bug_external(struct Window *w)
+{
+    static char cmd[1400];
+    char prog[300];
+    if (!bug_ext_path(prog, sizeof prog)) { bug_close(); return; }
+    snprintf(cmd, sizeof cmd,
+             "\"%s\" GAME=\"RoboCop vs Terminator\" VERSION=RoboCop-%s FILE \"%s\" \"%s\" \"%s\"",
+             prog, US_VERSION, g_bug_file[0], g_bug_file[1], g_bug_file[2]);
+    nlog("[bug] %s\n", cmd);
+    WBenchToFront();
+    BPTR in = Open((STRPTR)"NIL:", MODE_OLDFILE), out = Open((STRPTR)"NIL:", MODE_NEWFILE);
+    LONG rc = -1;
+    if (in && out) {
+        rc = SystemTags((STRPTR)cmd, SYS_Input, (ULONG)in, SYS_Output, (ULONG)out,
+                        SYS_Asynch, FALSE, NP_StackSize, 32768, TAG_DONE);
+        if (rc != -1) in = out = 0;                             /* zamknął je SystemTags */
+    }
+    if (in) Close(in);
+    if (out) Close(out);
+    nlog("[bug] WarpReport bug%03d: rc %ld (0 wysłane, 5 bez wysyłania, 10 błąd)\n", g_bug_n, (long)rc);
+    /* Typ ekranu porównywać przez maskę SCREENTYPE: CUSTOMSCREEN = 0x000F ma też
+       bit WBENCHSCREEN (0x0001), więc test „Flags & WBENCHSCREEN” był prawdziwy
+       dla ekranu gry i ScreenToFront się nie wykonywał (Workbench zostawał z przodu). */
+    if (w->WScreen && (w->WScreen->Flags & SCREENTYPE) != WBENCHSCREEN) ScreenToFront(w->WScreen);
+    else WindowToFront(w);
+    ActivateWindow(w);
+    {   /* klawisze z czasu zgłoszenia nie idą do gry */
+        struct IntuiMessage *m;
+        while ((m = (struct IntuiMessage *)GetMsg(w->UserPort))) ReplyMsg((struct Message *)m);
+    }
+    g_bug_close_req = 0;
+    bug_close();
+}
+
 static void bug_start(void)
 {
     char dir[300], p[300];
@@ -1297,6 +1380,10 @@ static void bug_start(void)
     int ok = bug_save_bmp(g_bug_file[1], g_indexed, g_pal) & bug_save_bin(g_bug_file[2]);
     bug_save_txt();
     nlog("[bug] F10: %s (%s)\n", p, ok ? "zapisane" : "BŁĄD zapisu");
+    if (ok && bug_ext_path(p, sizeof p)) {                      /* wspólny program zgłoszeń (MegaDrive_REPORT.md) */
+        g_bug = BUG_EXT;                                        /* uruchamia go tick_frame */
+        return;
+    }
     g_bug_net = us_report_network();
     if (g_bug_net && ok) {
         BPTR f;                                                 /* zapamiętany e-mail */
@@ -1381,7 +1468,7 @@ static void f57_str(uint8_t *fb, int x0, int y0, const char *t, int n, int col)
 
 static void bug_box(uint8_t *fb, const ULONG *pal)
 {
-    if (g_bug == BUG_NONE) return;
+    if (g_bug == BUG_NONE || g_bug == BUG_EXT) return;
     int hi, lo;
     char t[64];
     overlay_pens(pal, &hi, &lo);
@@ -1457,11 +1544,22 @@ static void tick_frame(struct Window *w, uint8_t *pad)
             else input_key(code, pad);
         }
     }
+    if (g_bug == BUG_EXT) bug_external(w);                     /* F10: WarpReport, czeka na koniec */
     bug_poll();
     uint8_t jp[8];
     input_joy(jp);
     if (g_bug_close_req) { g_bug_close_req = 0; if (g_bug == BUG_DONE) bug_close(); }
-    while (g_ap_i < g_ap_n && g_ap[g_ap_i].f <= g_tick_count) {
+    if (g_apvbl) {   /* punkty w tych samych klatkach gry co zrzuty RAM na PC */
+        static const ULONG cp[4] = { 2000, 3000, 4000, 5400 };
+        static int cpi = 0;
+        const uint8_t *g = gram_base_rc();
+        while (cpi < 4 && g_vb_delivered >= cp[cpi]) {
+            if (g) nlog("[gra] VBlank %lu: punkty %.7s\n", (unsigned long)cp[cpi], (const char *)g + 0x8F);
+            cpi++;
+        }
+    }
+    /* APVBL (test): skrypt pada w VBlankach dostarczonych grze = klatki gry jak na PC */
+    while (g_ap_i < g_ap_n && g_ap[g_ap_i].f <= (g_apvbl ? g_vb_delivered : g_tick_count)) {
         g_ap_pad[g_ap[g_ap_i].btn] = g_ap[g_ap_i].down;
         g_ap_i++;
     }
@@ -1469,6 +1567,18 @@ static void tick_frame(struct Window *w, uint8_t *pad)
     if (g_poke_n) autopoke_apply();
     /* RoboCop: komendy dźwięku GEMS z bufora w RAM-ie Z80 → mikser Pauli */
     if (g_snd_on && g_us_z80ram) snd_gems_poll((const volatile UBYTE *)g_us_z80ram);
+    if (g_sndlog && g_snd_on && (g_tick_count % 25) == 0 && rc_in_game()) {
+        int id = snd_music_id();
+        g_sl_in++;
+        if (id >= 0) { g_sl_mus++; g_sl_id[id & 0xFF]++; }
+    }
+    for (int i = 0; i < g_sndtest_n; i++)
+        if (g_sndtest[i].f == g_tick_count && g_snd_on) {
+            int before = snd_music_id();
+            snd_gems_test(g_sndtest[i].cmd, g_sndtest[i].id);
+            nlog("[sndtest] tyknięcie %lu: GEMS %02X %02X, utwór przed %d\n", (unsigned long)g_tick_count,
+                 g_sndtest[i].cmd, g_sndtest[i].id, before);
+        }
     /* Bronie portu (użytkownik 30.11.2026): A = GUN, B = HYDRA, C = HELLFIRE.
        Gra ma A = Hellfire, C = działko (a jej ustawienie BUTTONS zna tylko
        przesunięcia, bez tego układu), więc w misji port zamienia przyciski
@@ -2289,6 +2399,9 @@ int main(int argc, char **argv)
         if (strncmp(argv[i], "AUTOPAD=", 8) == 0) autopad_load(argv[i] + 8);
         if (strncmp(argv[i], "AUTOQUIT=", 9) == 0) g_autoquit = (ULONG)atol(argv[i] + 9);
         if (strncmp(argv[i], "AUTOPOKE=", 9) == 0) autopoke_parse(argv[i] + 9);
+        if (strncmp(argv[i], "SNDTEST=", 8) == 0) sndtest_parse(argv[i] + 8);
+        if (strcmp(argv[i], "SNDLOG") == 0) g_sndlog = 1;
+        if (strcmp(argv[i], "APVBL") == 0) g_apvbl = 1;
         /* sterowanie (okno startowe, docs/LAUNCHER.md) */
         if (strcmp(argv[i], "CONTROL=KEYBOARD") == 0) g_control = CTL_KEYBOARD;
         if (strcmp(argv[i], "CONTROL=JOY1") == 0)     g_control = CTL_JOY1;
@@ -3009,6 +3122,20 @@ int main(int argc, char **argv)
                 nlog("[snd] wyjście=%s głosów uruchomionych=%lu bloków z głosem=%lu szczyt miksu=%lu\n",
                      g_snd_out == 3 ? "Paula-rejestry" : g_snd_out == 2 ? "AHI" : g_snd_out == 1 ? "audio.device" : "BRAK",
                      (unsigned long)snd_stat_started, (unsigned long)snd_stat_voiceblocks, (unsigned long)snd_stat_peak);
+            if (g_snd_on)
+                nlog("[snd] bloków miksera %lu, z muzyką %lu; utwór na końcu %d\n",
+                     (unsigned long)snd_stat_mixblocks, (unsigned long)snd_stat_musicblocks, snd_music_id());
+            {   /* punkty gry (ASCII, 7 cyfr pod $FF008F) – porównania z PC / MAME */
+                const uint8_t *g = gram_base_rc();
+                if (g) nlog("[gra] punkty %.7s, poziom %u\n", (const char *)g + 0x8F, (unsigned)g[0x8C]);
+            }
+            if (g_snd_on && g_sndlog) {
+                nlog("[sndlog] rozgrywka: próbek %lu, z utworem %lu; utwory:", (unsigned long)g_sl_in, (unsigned long)g_sl_mus);
+                for (int k = 0; k < 256; k++) if (g_sl_id[k]) nlog(" %02X×%lu", k, (unsigned long)g_sl_id[k]);
+                nlog("\n[sndlog] starty GEMS:");
+                for (int k = 0; k < 256; k++) if (snd_gems_starts[k]) nlog(" %02X×%u", k, (unsigned)snd_gems_starts[k]);
+                nlog("\n");
+            }
             nlog("[halwait] wait_frames=%lu waitflag=%lu waitflag2($FF12FA)=%lu uśpień=%lu\n",
                  (unsigned long)g_halwait_calls, (unsigned long)g_halflag_calls,
                  (unsigned long)g_halflag2_calls, (unsigned long)g_halwait_sleeps);
