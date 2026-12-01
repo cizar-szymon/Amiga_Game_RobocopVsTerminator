@@ -396,6 +396,10 @@ int main(int argc, char **argv)
         return 0;
     }
     extern uint8_t *md_pccov;
+    { extern int md_dma_fill_off; if (getenv("US_NOFILL")) md_dma_fill_off = 1; }
+    if (getenv("US_LUT1719")) {              /* jak na Amidze: kolory 17-19 na pióra 64-66 (test maski) */
+        md_render_index_lut[17] = 64; md_render_index_lut[18] = 65; md_render_index_lut[19] = 66;
+    }
     if (getenv("US_PCCOV")) md_pccov = (uint8_t *)calloc(0x200000, 1);
     m68k_init();
     m68k_set_cpu_type(M68K_CPU_TYPE_68000);
@@ -604,6 +608,8 @@ int main(int argc, char **argv)
             static int first_diff_frame = -1;
             md_render_frame(fast_idx);
             md_render_frame_slow(slow_idx);
+            if (getenv("US_LUT1719"))          /* wzorcowy: plany surowe indeksy, sprite'y już przez LUT (64-66 zostają) */
+                for (int i = 0; i < SCRW_R * SCRH_R; i++) if (slow_idx[i] < 64) slow_idx[i] = md_render_index_lut[slow_idx[i]];
             int diff_this_frame = 0;
             for (int i = 0; i < SCRW_R * SCRH_R; i++) {
                 if (fast_idx[i] != slow_idx[i]) {
@@ -663,6 +669,7 @@ int main(int argc, char **argv)
         }
     }
 
+    { extern uint32_t md_dma_fills; printf("[dma] wypełnienia VRAM: %u\n",(unsigned)md_dma_fills); }
     if (md_pccov) {                          /* US_PCCOV=plik: lista adresów wykonanych instrukcji */
         FILE *cf = fopen(getenv("US_PCCOV"), "w");
         int cnt = 0;

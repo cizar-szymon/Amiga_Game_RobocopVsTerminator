@@ -4,6 +4,11 @@ RoboCop vs Terminator for Amiga - release history
 Report bugs with the F10 key in the game (saves the game state and picture).
 Give the release number ("Version RoboCop" in the Shell).
 
+0.02 (1.12.2026)
+- Picture: the shared Mega Drive code is the same as in Urban Strike and
+  Contra (transparency of all plane A and sprite colours, VDP video memory
+  fill by DMA).
+
 0.01 (1.12.2026) - first test version
 - The Mega Drive game runs natively on the 68060 (Warp card): title,
   briefings, levels, life bar.

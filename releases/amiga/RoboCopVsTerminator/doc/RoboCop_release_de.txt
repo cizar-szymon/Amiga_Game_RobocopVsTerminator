@@ -1,0 +1,18 @@
+RoboCop vs Terminator fuer Amiga - Versionsgeschichte
+====================================================
+
+Fehler mit der Taste F10 im Spiel melden (speichert Spielstand und Bild).
+Die Versionsnummer angeben ("Version RoboCop" in der Shell).
+
+0.02 (1.12.2026)
+- Bild: der gemeinsame Mega-Drive-Code ist derselbe wie in Urban Strike und
+  Contra (Transparenz aller Farben von Ebene A und Sprites, Fuellen des
+  VDP-Videospeichers per DMA).
+
+0.01 (1.12.2026) - erste Testversion
+- Das Mega-Drive-Spiel laeuft direkt auf dem 68060 (Warp-Karte): Titel,
+  Einsatzbesprechungen, Level, Lebensbalken.
+- Ton aus Aufnahmen der Spielgeraeusche ueber Paula oder AHI.
+- Steuerung: Tastatur, Joystick mit 1 und 2 Knoepfen, CD32-Pad;
+  Einstellungsfenster.
+- Esc mit Rueckfrage, F10 Fehlerbericht.

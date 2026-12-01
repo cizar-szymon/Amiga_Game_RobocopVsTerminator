@@ -20,6 +20,7 @@ Kod skopiowany z Urban Strike (`md/`, `port/pc/`, `port/amiga/native/`, `launche
 | 3 Amiga natywnie: **WinUAE ✅, Amiga 1 ✅** (A1200 + Warp 1260 Extreme, 68060 100 MHz) | ✅ obraz (clutshot = render PC), klawiatura z okna startowego, pełne tempo, dźwięk Paula (485 komend GEMS, 0 nieznanych, 0 przerw) – **odsłuch użytkownika ⏳**, joystick ⏳ (brak przy Amidze) |
 | 4 Optymalizacja | ✅ pełne tempo, render + wysłanie 12,7 → 9,9 ms na klatkę, wolne CPU w grze 13–22 → 31–39 % (z dźwiękiem 28–36 %) |
 | 5 Wydanie 0.01 (lokalnie) | ✅ `releases/amiga/RoboCopVsTerminator-0.01.zip` (132 KB, bez ROM-u i nagrań, 0 bajtów ROM-u), `private/RoboCopVsTerminator-0.01-full.zip` (30 MB: + ROM + 71 nagrań); test: UnZip na Amidze 1, `Version` 0.01 obu programów, okno startowe, gra z poleceniem okna. **Bez wysyłki** (GitHub, WARP HUB, RP4 – po decyzjach) |
+| 5 Wydanie 0.02 | ✅ poprawki `md/` z Contry (maska pióra 64, wypełnianie VRAM przez DMA), historia wydań PL/EN/DE; `releases/amiga/RoboCopVsTerminator-0.02.zip` (135 KB, 0 bajtów ROM-u), `private/RoboCopVsTerminator-0.02-full.zip` (30 MB); `check_release.py`: all the same in git; test: publiczny ZIP rozpakowany w `RAM:` Amigi 1, `Version` 0.02 obu programów, gra z AUTOSTART do poziomu 1 (4530 klatek, 0 fallbacków bus error), zamknięcie Ctrl-C. GitHub `main` (push na prośbę użytkownika przez koordynatora); RP4 robi koordynator |
 
 ## ROM
 
@@ -86,6 +87,18 @@ Kod skopiowany z Urban Strike (`md/`, `port/pc/`, `port/amiga/native/`, `launche
   zmienna, gra stała na logo Virgin. Usunięte; usunięte też zapisy kampanii/pilota `$FF10C0/$FF10A4`.
 - Rozgrywka rozpoznawana po oknie VDP (R18 = `$03`), nie po pętli lotu.
 - `SYSTEM=AUTO` = zawsze PAL (NTSC = blokada regionu); `SYSTEM=PAL60` = konsola PAL, VBlank 60 Hz z ekranu.
+- **Poprawki `md/` z portu Contry (1.12.2026, koordynator WARP HUB, Contra `45d453c`, `abc7dd5`)**, przeniesione:
+  - maska przezroczystości w `cell_row_msk()` i `ac_merge8()` z `v >> 6` (pióra 64–66 dla kolorów 17–19 na
+    Amidze). Stara maska gubiła tylko pióro 64 (kolor 17), które było nakładane OR-em. PC z `US_LUT1719=1`
+    (LUT jak na Amidze) i `US_CHECK_RENDER=1`, 9000 klatek `long.txt` (menu, odprawa, poziom 1): **0 różnic
+    przed i po poprawce**, więc w tych scenach błąd nie był widoczny. Poprawka zostaje, bo jest zgodna ze wzorcem.
+    Test powtórzony po poprawce porównania (wzorcowy oddaje sprite'y już na piórach 64–66, LUT tylko dla
+    wartości < 64, jak w Urban Strike): nadal 0 różnic. Test nie był ślepy, bo we wzorcowym jest wtedy
+    pióro 64 ok. 40,2 mln, 65 ok. 15,4 mln, 66 ok. 4,5 mln pikseli. Kolor 17 z planu A ani ze sprite'a
+    nie leży w tych scenach na niezerowym pikselu.
+  - wypełnianie VRAM przez DMA (R23 tryb 2) zostało dopisane (wcześniej się nie wykonywało). Licznik
+    `md_dma_fills` na PC (wypisywany na końcu): **RoboCop nie używa tego wypełniania (0 w 12 000 klatkach)**.
+    Zrzuty co 250 klatek z `US_NOFILL=1` i bez niego: 0 różnych z 48.
 
 ## Pomiary (Amiga 1: A1200 + Warp 1260 Extreme, 68060 100 MHz, AmigaOS 3.2.2.1)
 
