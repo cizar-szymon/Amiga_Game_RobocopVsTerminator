@@ -1,0 +1,12 @@
+RoboCop vs Terminator dla Amigi - historia wydan
+================================================
+
+Bledy zglaszaj klawiszem F10 w grze (zapisuje stan gry i obraz). Podaj numer
+wydania ("Version RoboCop" w Shellu).
+
+0.01 (1.12.2026) - pierwsza wersja testowa
+- Gra z Mega Drive dziala natywnie na 68060 (karta Warp): tytul, odprawy,
+  poziomy, pasek zycia.
+- Dzwiek z nagran dzwiekow gry przez Paule albo AHI.
+- Sterowanie: klawiatura, joystick 1- i 2-przyciskowy, pad CD32; okno ustawien.
+- Esc z pytaniem, F10 zgloszenie bledu.

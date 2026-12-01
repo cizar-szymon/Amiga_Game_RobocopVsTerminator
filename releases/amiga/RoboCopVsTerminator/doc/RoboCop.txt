@@ -1,0 +1,80 @@
+ROBOCOP VERSUS THE TERMINATOR dla Amigi (z karta Warp)
+======================================================
+
+RoboCop versus The Terminator (Virgin Games, 1993) z Mega Drive na Amige.
+Ten port wykonuje oryginalny kod gry z Mega Drive bezposrednio na procesorze
+68060 karty Warp: procesor gry nie jest emulowany, sprzet Mega Drive (obraz,
+dzwiek, pady) zastapil kod Amigi. Potrzebny jest wlasny zrzut kartridza
+(patrz Install.txt).
+
+Port przeznaczony dla Amigi 500 / 1200 / 3000 / 4000 z karta Warp (Warp 560,
+1240, 1260, 1260 Extreme, 7060) i procesorem 68060. To wersja testowa (beta).
+
+
+WYMAGANIA
+---------
+- Amiga z 68060 (karta Warp), Fast RAM, AmigaOS 3.2
+- RTG (Picasso96) - karta graficzna Warpa
+- mmu.library (MMULib, Thomas Richter, Aminet: util/libs/MMULib)
+- wlasny zrzut kartridza "RoboCop versus The Terminator (Europe)", 2 MB
+- dzwiek: nagrania dzwiekow gry w szufladzie sounds (patrz Install.txt);
+  bez nich gra jest cicha
+- do zgloszen bledow: dzialajacy stos TCP/IP (np. Roadshow)
+
+
+URUCHOMIENIE
+------------
+Kliknij dwa razy "RoboCop". Otwiera sie okno ustawien:
+
+- Dzwiek: Paula (najszybsza) albo AHI.
+- Sterowanie: klawiatura (klawisze do zmiany), joystick 1-przyciskowy,
+  joystick 2-przyciskowy (dwa rodzaje), pad CD32 (przyciski do zmiany).
+- Graj uruchamia gre i zapisuje ustawienia. Okno zamyka sie razem z gra.
+
+Gra dziala jak europejska konsola Mega Drive (PAL, 50 klatek na sekunde).
+
+
+KLAWISZE (domyslne)
+-------------------
+  strzalki  ruch, drabiny
+  Z         strzal (B)
+  X         skok (C)
+  A         zmiana broni (A)
+  Return    Start (start gry, dalej po odprawie)
+  Spacja    poza gra jak Start
+  P         pauza
+  Esc       w grze: pytanie, drugie Esc wraca do poczatku (logo)
+            poza gra: pytanie, drugie Esc konczy gre
+  F10       zgloszenie bledu (nizej)
+
+Joystick:
+- 1 przycisk: strzal; skok X, zmiana broni A na klawiaturze.
+- 2 przyciski "1 strzal + 2 skok" albo "1 strzal + 2 bron".
+- Poza gra (tytul, odprawa) ogien dziala jak Start.
+
+Pad CD32: czerwony = strzal, niebieski = skok, zielony = bron, Play = Start,
+zolty = pauza (do zmiany w oknie ustawien).
+
+
+ZGLASZANIE BLEDOW (F10)
+-----------------------
+F10 zatrzymuje gre i zapisuje szuflade user/bugNNN w szufladzie gry:
+bugNNN.txt (wersja, Twoja Amiga, ustawienia, stan gry), bugNNN-screen.bmp
+(obraz) i bugNNN.bin (stan konsoli). Gdy dziala TCP/IP, mozna dopisac opis
+i wyslac zgloszenie na serwer gier. Podaj zawsze numer wersji (okno ustawien,
+"Version RoboCop" w Shellu).
+
+
+OPCJE DLA ZAAWANSOWANYCH
+------------------------
+Program gry (RoboCopNative) przyjmuje opcje w Shellu, m.in.:
+  SYSTEM=PAL60   na ekranie 60 Hz: VBlank z ekranu, obraz plynny, gra
+                 o 20 % szybsza niz na konsoli PAL
+  LOG=plik       dziennik dzialania (diagnostyka)
+
+
+PRAWA
+-----
+RoboCop (C) Orion Pictures, The Terminator (C) Cinema '84, gra (C) 1993
+Virgin Games. Ten port nie zawiera kodu ani danych gry - tylko program, ktory
+uruchamia Twoj zrzut kartridza. Kod portu: GNU GPL 2 (doc/COPYING).

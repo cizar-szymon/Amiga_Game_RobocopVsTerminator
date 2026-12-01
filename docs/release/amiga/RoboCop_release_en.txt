@@ -1,0 +1,12 @@
+RoboCop vs Terminator for Amiga - release history
+=================================================
+
+Report bugs with the F10 key in the game (saves the game state and picture).
+Give the release number ("Version RoboCop" in the Shell).
+
+0.01 (1.12.2026) - first test version
+- The Mega Drive game runs natively on the 68060 (Warp card): title,
+  briefings, levels, life bar.
+- Sound from recordings of the game sounds through Paula or AHI.
+- Controls: keyboard, 1- and 2-button joystick, CD32 pad; settings window.
+- Esc with a question, F10 bug report.
