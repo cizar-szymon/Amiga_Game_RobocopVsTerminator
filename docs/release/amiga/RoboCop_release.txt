@@ -4,6 +4,9 @@ RoboCop vs Terminator dla Amigi - historia wydan
 Bledy zglaszaj klawiszem F10 w grze (zapisuje stan gry i obraz). Podaj numer
 wydania ("Version RoboCop" w Shellu).
 
+0.06 (2.12.2026)
+- Okno ustawien: lista sterowania konczy sie na pauzie, okno jest nizsze.
+
 0.05 (2.12.2026)
 - Okno ustawien: lista sterowania pokazuje dzialania gry (zmiana broni,
   strzal, skok, Start, pauza), a obok kazdego klawisz albo przycisk, ktory

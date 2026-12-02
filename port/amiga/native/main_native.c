@@ -818,14 +818,13 @@ static void autopad_load(const char *path)
    Działania: 0 góra, 1 dół, 2 lewo, 3 prawo, 4 A, 5 B, 6 C, 7 Start (mapa),
    8 pauza, 9 zmiana broni. KEYS=9 kodów hex (działania 0-8), KEY_NEXTWEAPON=,
    CONTROL=KEYBOARD|JOY1|JOY2A|JOY2B|CD32, JOYPORT=n (lowlevel: 1 = port
-   joysticka), WEAPONHUD=0/1. Klawiatura działa zawsze; Esc = koniec. */
+   joysticka), WEAPONHUD= pomijane. Klawiatura działa zawsze; Esc = koniec. */
 enum { CTL_KEYBOARD = 0, CTL_JOY1, CTL_JOY2A, CTL_JOY2B, CTL_CD32 };
 static int   g_control = CTL_KEYBOARD;
 static UBYTE g_keys[10] = { 0x4C, 0x4D, 0x4F, 0x4E, 0x20, 0x31, 0x32, 0x44, 0x19, 0x7F };
 /* RoboCop: A = przycisk A, Z = B (ogień), X = C (skok), Return = Start, P = pauza */
 static UBYTE g_key_action[128];            /* kod klawisza → działanie + 1 */
 static int   g_joyport = 1;
-static int   g_weapon_hud = 0;          /* RoboCop: bez napisów broni Urban Strike */
 static int   g_weapon = 0;                 /* wybrana broń dla joysticka: 0 A, 1 B, 2 C */
 static ULONG g_joy_prev = 0;
 /* pad CD32: przycisk (0 czerwony, 1 niebieski, 2 zielony, 3 żółty, 4 Play, 5 L, 6 R)
@@ -1023,79 +1022,6 @@ static void input_joy(uint8_t *jp)
         for (int k = 0; k < 4; k++) jp[4 + k] = (st & g_padbit[g_padbtn[k]]) != 0;   /* A, B, C, Start */
         if (rise & g_padbit[g_padbtn[4]]) { g_paused ^= 1; snd_paused = g_paused; }  /* pauza */
         break;
-    }
-}
-
-/* Napisy z bronią przycisków joysticka w prawym górnym rogu klatki
-   (30.11.2026, prośba użytkownika: małe, jeden pod drugim, bez tła):
-   jeden przycisk albo „Fire + Change” – „FIRE1: <wybrana>”, dwa przyciski
-   A + B/C – „FIRE1: GUN” i pod nim „FIRE2: <B/C>”, oba od tego samego X. Czcionka 3×4,
-   najjaśniejszy kolor palety gry z cieniem w najciemniejszym (+1, +1). */
-static const char g_hud_chars[] = "ADEFGHILNRUY12: ";
-static const uint8_t g_hud_font[16][4] = {          /* 3×4 */
-    { 2, 5, 7, 5 },   /* A */
-    { 6, 5, 5, 6 },   /* D */
-    { 7, 6, 4, 7 },   /* E */
-    { 7, 4, 6, 4 },   /* F */
-    { 3, 4, 5, 3 },   /* G */
-    { 5, 7, 5, 5 },   /* H */
-    { 7, 2, 2, 7 },   /* I */
-    { 4, 4, 4, 7 },   /* L */
-    { 6, 5, 5, 5 },   /* N */
-    { 6, 5, 6, 5 },   /* R */
-    { 5, 5, 5, 7 },   /* U */
-    { 5, 5, 2, 2 },   /* Y */
-    { 2, 6, 2, 2 },   /* 1 */
-    { 6, 1, 2, 7 },   /* 2 */
-    { 0, 2, 0, 2 },   /* : */
-    { 0, 0, 0, 0 },   /* spacja */
-};
-/* nazwy broni dla napisu joysticka (napis wyłączony w programie startowym; przyciski
-   gry: A = zmiana broni, B = strzał, C = skok – zamiany A/C już nie ma) */
-static const char *const g_hud_name[3] = { "GUN", "HYDRA", "HELLFIRE" };
-
-static void hud_text(uint8_t *fb, int x0, int y0, const char *txt, int col)
-{
-    int n = (int)strlen(txt);
-    for (int k = 0; k < n; k++) {
-        const char *cp = strchr(g_hud_chars, txt[k]);
-        const uint8_t *g = g_hud_font[cp ? (int)(cp - g_hud_chars) : 15];
-        for (int y = 0; y < 4; y++)
-            for (int x = 0; x < 3; x++)
-                if (g[y] & (4 >> x)) fb[(y0 + y) * 320 + x0 + k * 4 + x] = (uint8_t)col;
-    }
-}
-
-static void weapon_hud(uint8_t *fb, const ULONG *pal)
-{
-    if (!g_weapon_hud || g_control == CTL_KEYBOARD || g_control == CTL_CD32) return;
-    /* tylko w trakcie misji: gra była w pętli lotu w ostatnich 25 tyknięciach
-       (menu, odprawy, mapa – pętla $FF0420) */
-    if (!rc_in_game()) return;
-    int hi = 1, lo = 1; ULONG lhi = 0, llo = 0xFFFFFFFFUL;
-    for (int i = 1; i < 64; i++) {                 /* najjaśniejszy / najciemniejszy kolor palety */
-        if (i >= 17 && i <= 19) continue;          /* kolory wskaźnika myszy */
-        ULONG c = pal[i], l = ((c >> 16) & 0xFF) * 3 + ((c >> 8) & 0xFF) * 6 + (c & 0xFF);
-        if (l > lhi) { lhi = l; hi = i; }
-        if (l < llo) { llo = l; lo = i; }
-    }
-    if (g_clut) { hi = PEN_WHITE; lo = PEN_BLACK; }    /* stałe kolory nakładek */
-    char l1[24], l2[24];
-    l2[0] = 0;
-    if (g_control == CTL_JOY2A) {
-        snprintf(l1, sizeof l1, "FIRE1: %s", g_hud_name[0]);
-        snprintf(l2, sizeof l2, "FIRE2: %s", g_hud_name[g_weapon]);
-    } else
-        snprintf(l1, sizeof l1, "FIRE1: %s", g_hud_name[g_weapon]);
-    /* oba wiersze od tego samego X, dosunięte do prawej według dłuższego */
-    int n = (int)strlen(l1), n2 = (int)strlen(l2);
-    if (n2 > n) n = n2;
-    int x0 = 320 - 4 - (n * 4 - 1), y0 = 4;
-    hud_text(fb, x0 + 1, y0 + 1, l1, lo);
-    hud_text(fb, x0, y0, l1, hi);
-    if (l2[0]) {
-        hud_text(fb, x0 + 1, y0 + 7, l2, lo);
-        hud_text(fb, x0, y0 + 6, l2, hi);
     }
 }
 
@@ -1648,7 +1574,6 @@ static void tick_frame(struct Window *w, uint8_t *pad)
         }
     }
     if (TimerBase) ReadEClock(&t1);
-    weapon_hud(g_indexed, g_pal);
     menu_cursor(g_indexed, g_pal);
     esc_box(g_indexed, g_pal);
     bug_box(g_indexed, g_pal);
@@ -2417,7 +2342,8 @@ int main(int argc, char **argv)
         }
         if (strncmp(argv[i], "KEY_NEXTWEAPON=", 15) == 0) g_keys[9] = (UBYTE)strtoul(argv[i] + 15, NULL, 16);
         if (strncmp(argv[i], "JOYPORT=", 8) == 0)   g_joyport = atoi(argv[i] + 8);
-        if (strncmp(argv[i], "WEAPONHUD=", 10) == 0) g_weapon_hud = atoi(argv[i] + 10);
+        /* WEAPONHUD= (Urban Strike, stare okno startowe) przyjmowane i pomijane: RoboCop
+           nie ma napisu broni w rogu (użytkownik 2.12.2026) */
         if (strncmp(argv[i], "PADBTN=", 7) == 0) {        /* 5 indeksów przycisków pada */
             const char *s = argv[i] + 7;
             for (int a = 0; a < 5 && *s; a++) {

@@ -23,7 +23,8 @@ Kod skopiowany z Urban Strike (`md/`, `port/pc/`, `port/amiga/native/`, `launche
 | 5 Wydanie 0.02 | ✅ poprawki `md/` z Contry (maska pióra 64, wypełnianie VRAM przez DMA), historia wydań PL/EN/DE; `releases/amiga/RoboCopVsTerminator-0.02.zip` (135 KB, 0 bajtów ROM-u), `private/RoboCopVsTerminator-0.02-full.zip` (30 MB); `check_release.py`: all the same in git; test: publiczny ZIP rozpakowany w `RAM:` Amigi 1, `Version` 0.02 obu programów, gra z AUTOSTART do poziomu 1 (4530 klatek, 0 fallbacków bus error), zamknięcie Ctrl-C. GitHub `main` (push na prośbę użytkownika przez koordynatora); RP4 robi koordynator |
 | 5 Wydanie 0.03 | ✅ F10 przez wspólny WarpReport (w szufladzie gry, bit E), opisy F10 PL/EN i README, historia wydań PL/EN/DE; `releases/amiga/RoboCopVsTerminator-0.03.zip` (150 KB, 0 bajtów ROM-u), `private/RoboCopVsTerminator-0.03-full.zip` (30 MB); `check_release.py`: all the same in git; test Amiga 1: publiczny ZIP w `RAM:`, `Version` 0.03 obu programów, AUTOSTART do poziomu 1, F10 → okno WarpReport na Workbenchu → Ctrl-C (rc 5) → gra dalej, 0 fallbacków (0.03 nie trafiło na GitHub – od razu 0.04) |
 | 5 Wydanie 0.04 | ✅ muzyka (indeks nagrań: pętle efektów w zestawie 2), powrót ekranu po WarpReport, Play zamyka program startowy, joystick 2-przyciskowy (2 układy, Spacja), `rc_in_game` na wszystkich poziomach; `RoboCopVsTerminator-0.04.zip` (152 KB, 0 bajtów ROM-u, 25 wpisów), pełny `private/RoboCopVsTerminator-0.04-full.zip` (30 MB, nowy `sounds/index.txt`); `check_release.py`: all the same in git; test WinUAE: UnZip w `RAM:`, `Version` 0.04 obu programów, okno startowe → Play → gra (intro), 0 fallbacków; GitHub `main` `064f29d` (258 plików, 0 bajtów ROM-u) |
-| 5 Wydanie 0.05 | ✅ okno startowe: nazwy działań gry i klawisz / przycisk według trybu (test WinUAE, oglądane na Amidze 2 w `RoboCop-test`); `RoboCopVsTerminator-0.05.zip` (152 432 B, 0 bajtów ROM-u w 22 plikach), pełny `private/RoboCopVsTerminator-0.05-full.zip` (30 MB); `check_release.py`: 21 plików, all the same in git; push na GitHub i RP4 ⏳ (czeka na zgodę) |
+| 5 Wydanie 0.05 | ✅ okno startowe: nazwy działań gry i klawisz / przycisk według trybu (test WinUAE, oglądane na Amidze 2 w `RoboCop-test`); `RoboCopVsTerminator-0.05.zip` (152 432 B, 0 bajtów ROM-u w 22 plikach), pełny `private/RoboCopVsTerminator-0.05-full.zip` (30 MB); `check_release.py`: 21 plików, all the same in git; GitHub `main` `183de66` (271 plików, 0 bajtów ROM-u; ZIP na raw.githubusercontent.com 200, md5 zgodne); RP4 ⏳ |
+| 5 Wydanie 0.06 | ✅ lista sterowania okna startowego bez pustego wiersza (okno niższe), bez napisu broni Urban Strike (okno i gra); `RoboCopVsTerminator-0.06.zip` (151 494 B, 0 bajtów ROM-u w 22 plikach), pełny `private/RoboCopVsTerminator-0.06-full.zip` (30 241 953 B); GitHub ⏳; RP4 ⏳ (koordynator) |
 
 ## ROM
 
@@ -281,7 +282,7 @@ Strona gry gotowa (`main_native.c`: `bug_ext_path`, `bug_external`, stan `BUG_EX
   zamyka okno i kończy się. Nieudany start (rc −1) → requester, okno zostaje. Odwraca to zachowanie z 30.11.2026
   (okno czekało w czasie gry z zajętym wskaźnikiem i kończyło się razem z grą).
 - Do testu bez myszy: `tools/amiga/clickgad.c` (`clickgad "<początek tytułu>" <GadgetID>`, klik przez input.device;
-  Play w programie startowym ma ID 42).
+  Play w programie startowym ma ID 42; od 2.12.2026, bez pola napisu broni: Play 41, Zapisz 42, Wyjdź 43, Domyślne 44).
 - Test 1.12.2026 (start z Shella – WBRun na WinUAE wymaga parm.library, Amiga 2 go nie ma; start z ikony do sprawdzenia):
   WinUAE i Amiga 2: Play → okno startowe zamknięte, w `Status` tylko `RoboCopNative`, gra działa; po Ctrl-C gry
   0 procesów. `Avail FLUSH` przed/po (drugi przebieg): WinUAE Chip 0, Fast +1040 B; Amiga 2 Chip 0, Fast −1168 B
@@ -300,6 +301,30 @@ Strona gry gotowa (`main_native.c`: `bug_ext_path`, `bug_external`, stan `BUG_EX
 - Kolumna pól przesunięta o 10 px (miejsce na „Switch weapon”), przycisk „Zmień” 84 px; okno nadal 400 px.
 - Test WinUAE (A1200 OS 3.2, okno po angielsku): zrzuty czterech trybów – teksty mieszczą się, pola zgodne
   z grą. Wersji polskiej nie oglądano (teksty krótsze od angielskich).
+
+## Program startowy: bez pustego dziesiątego wiersza (decyzja użytkownika 2.12.2026)
+
+- Lista sterowania ma 9 wierszy (`NROWS` w `launcher.c`), kończy się na „Pauza / Pause”. Pusty wiersz zmiany
+  broni z Urban Strike usunięty; okno niższe o jeden wiersz (WinUAE, czcionka Workbencha: ok. 397 px zamiast
+  ok. 414 px), bez dziury, mieści się na 640×480. `P.keys[9]` / `KEY_NEXTWEAPON` dalej w `RoboCop.prefs`
+  i w poleceniu gry (bez zmian w grze). Bez nowego numeru wersji.
+- Test WinUAE (A1200 OS 3.2, okno po angielsku): zrzuty czterech trybów (Klawiatura, JOY2A, JOY2B, Pad CD32,
+  tryb z `RoboCop.prefs`) – 9 wierszy, pola jak w 0.05, lampki tylko przy 9 wierszach.
+- Pole „napis broni” (checkbox bez napisu obok „Domyślne”) zostaje, zawsze wyłączone. Uwaga: „Domyślne”
+  ustawia `P.hud = 1` (z Urban Strike), a gra z `WEAPONHUD=1` przy joysticku w rozgrywce rysuje w rogu napisy
+  Urban Strike „FIRE1: GUN / HYDRA / HELLFIRE” (`weapon_hud` w `main_native.c`). Do decyzji użytkownika.
+
+## Bez napisu broni Urban Strike (decyzja użytkownika 2.12.2026: „B + C”)
+
+- Okno startowe: pole napisu broni usunięte (gadżet, `P.hud`, `G_HUD`). `WEAPONHUD` nie jest już zapisywane
+  w `RoboCop.prefs` ani wysyłane do gry; stare `WEAPONHUD=` w ustawieniach gracza pomijane bez błędu.
+  W wierszu pod „Port” zostaje sam przycisk „Domyślne” (po prawej).
+- Gra: `weapon_hud`, `hud_text`, czcionka 3×4 i nazwy GUN / HYDRA / HELLFIRE usunięte z `main_native.c`;
+  `WEAPONHUD=` w poleceniu przyjmowane i pomijane (także `WEAPONHUD=1` podane ręcznie).
+- Test WinUAE (A1200 OS 3.2): okno startowe w 4 trybach z `RoboCop.prefs` zawierającym `WEAPONHUD=1` – bez pola,
+  bez dziury, 9 wierszy; Zapisz (`clickgad` 42) zapisuje plik bez `WEAPONHUD`. Gra `CONTROL=JOY2B WEAPONHUD=1
+  AUTOSTART`, `clutshot` w rozgrywce poziomu 1: program 0.05 rysuje „FIRE1: GUN” w prawym górnym rogu, nowy
+  nic (ten sam kadr bez napisu). Bez nowego numeru wersji.
 
 ## Pułapki tego portu
 

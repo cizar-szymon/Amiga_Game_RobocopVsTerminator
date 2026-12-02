@@ -86,10 +86,10 @@ static const UBYTE def_pad[5] = { 2, 0, 1, 4, 3 };     /* broń zielony, strzał
 
 /* ---------------------------------------------------------------- ustawienia */
 static struct {
-    int ahi, rotor_real, control, port, hud;
+    int ahi, rotor_real, control, port;
     UBYTE keys[10];                               /* 0-8 działania, 9 zmiana broni */
     UBYTE pad[5];                                 /* pad CD32: przycisk dla działań 4-8 */
-} P = { 0, 0, 0, 0, 0, { 0x4C, 0x4D, 0x4F, 0x4E, 0x20, 0x31, 0x32, 0x44, 0x19, 0x7F }, { 2, 0, 1, 4, 3 } };
+} P = { 0, 0, 0, 0, { 0x4C, 0x4D, 0x4F, 0x4E, 0x20, 0x31, 0x32, 0x44, 0x19, 0x7F }, { 2, 0, 1, 4, 3 } };
 
 #define PREFS_FILE "PROGDIR:RoboCop.prefs"
 
@@ -109,7 +109,7 @@ static void prefs_load(void)
                                              && (v[strlen(ctl_opt[i])] < ' ')) P.control = i;
         }
         else if (!strcmp(line, "JOYPORT")) P.port = (atoi(v) == 0) ? 1 : 0;
-        else if (!strcmp(line, "WEAPONHUD")) P.hud = atoi(v) != 0;
+        /* WEAPONHUD= ze starszych ustawień pomijane (RoboCop bez napisu broni, 2.12.2026) */
         else if (!strcmp(line, "KEYS")) {
             char *s = v;
             for (int a = 0; a < 9; a++) {
@@ -134,9 +134,9 @@ static void prefs_save(void)
 {
     FILE *f = fopen(PREFS_FILE, "w");
     if (!f) return;
-    fprintf(f, "SOUND=%s\nROTOR=%s\nCONTROL=%s\nJOYPORT=%d\nWEAPONHUD=%d\n",
+    fprintf(f, "SOUND=%s\nROTOR=%s\nCONTROL=%s\nJOYPORT=%d\n",
             P.ahi ? "AHI" : "PAULA", P.rotor_real ? "REAL" : "MD", ctl_opt[P.control],
-            P.port ? 0 : 1, P.hud);
+            P.port ? 0 : 1);
     fprintf(f, "KEYS=%02X,%02X,%02X,%02X,%02X,%02X,%02X,%02X,%02X\nKEY_NEXTWEAPON=%02X\n",
             P.keys[0], P.keys[1], P.keys[2], P.keys[3], P.keys[4], P.keys[5], P.keys[6],
             P.keys[7], P.keys[8], P.keys[9]);
@@ -162,6 +162,10 @@ static const struct { UBYTE code; const char *name; } keynames[] = {
     {0x64,"Left Alt"},{0x65,"Right Alt"},{0x66,"Left Amiga"},{0x67,"Right Amiga"},
 };
 static char keybuf[10][24];
+/* Wiersze listy sterowania: 9 działań RoboCopa (użytkownik 2.12.2026: bez pustego
+   dziesiątego wiersza zmiany broni z Urban Strike). P.keys[9] / KEY_NEXTWEAPON zostają
+   w ustawieniach i w poleceniu gry, bez wiersza w oknie. */
+#define NROWS 9
 static const char *keyname(int a)
 {
     if (a == 9) return "";                        /* RoboCop: wiersz zmiany broni Urban Strike nieużywany */
@@ -173,10 +177,10 @@ static const char *keyname(int a)
 }
 
 /* ------------------------------------------------------------------ okno */
-enum { G_OUT = 1, G_ROTOR, G_DEVICE, G_KEY0 = 10, G_CHG0 = 20, G_PORT = 40, G_HUD, G_PLAY, G_SAVE, G_QUIT, G_DEFAULT };
+enum { G_OUT = 1, G_ROTOR, G_DEVICE, G_KEY0 = 10, G_CHG0 = 20, G_PORT = 40, G_PLAY, G_SAVE, G_QUIT, G_DEFAULT };
 static struct Screen *scr;
 static APTR vi;
-static struct Gadget *glist, *g_keytxt[10], *g_chg[10], *g_port_g, *g_hud_g;
+static struct Gadget *glist, *g_keytxt[10], *g_chg[10], *g_port_g;
 static struct Window *win;
 static int waiting = -1;                          /* działanie czekające na klawisz */
 static int waiting_pad = 0;                       /* 1 = czeka na przycisk pada CD32 */
@@ -215,7 +219,7 @@ static void sel_next(void)
 static void draw_lamps(int force)
 {
     struct RastPort *rp = win->RPort;
-    for (int a = 0; a < 10; a++) {
+    for (int a = 0; a < NROWS; a++) {
         UBYTE st = (lamp_key[a] || lamp_joy[a]) ? 2 : (weapon_mode() && a == 4 + sel_weapon) ? 3 : 0;
         if (!force && st == lamp_shown[a]) continue;
         lamp_shown[a] = st;
@@ -258,15 +262,7 @@ static WORD win_w, row_h, lx;
 
 static void set_disabled(void)
 {
-    int joy = P.control >= 1 && P.control <= 3;
-    int nextw = 0;                                    /* RoboCop: zmiana broni to przycisk A */
-    GT_SetGadgetAttrs(g_keytxt[9], win, NULL, GA_Disabled, !nextw, TAG_DONE);
-    GT_SetGadgetAttrs(g_chg[9], win, NULL, GA_Disabled, !nextw, TAG_DONE);
     GT_SetGadgetAttrs(g_port_g, win, NULL, GA_Disabled, P.control == 0, TAG_DONE);
-    /* napis broni tylko dla joysticka: przy klawiaturze / padzie CD32 pole
-       wyłączone i odznaczone (P.hud zostaje na powrót do joysticka) */
-    (void)joy;
-    GT_SetGadgetAttrs(g_hud_g, win, NULL, GA_Disabled, TRUE, GTCB_Checked, FALSE, TAG_DONE);
     /* joystick / pad CD32 dają kierunki same – klawisze kierunków zablokowane */
     for (int a = 0; a < 4; a++) {
         const char *src = P.control == 0 ? keyname(a)
@@ -348,9 +344,9 @@ static int open_window(void)
     g = CreateGadget(CYCLE_KIND, g, &ng, GTCY_Labels, (ULONG)(T == txt_pl ? dev_pl : dev_en),
                      GTCY_Active, ctl2menu(P.control), TAG_DONE);
     y += row_h + 8;
-    for (int a = 0; a < 10; a++) {
+    for (int a = 0; a < NROWS; a++) {
         ng.ng_LeftEdge = bx; ng.ng_TopEdge = y; ng.ng_Width = bw; ng.ng_Height = fh + 4;
-        ng.ng_GadgetText = (UBYTE *)(a < 9 ? ACT[a] : T[T_NEXTW]); ng.ng_GadgetID = G_KEY0 + a;
+        ng.ng_GadgetText = (UBYTE *)ACT[a]; ng.ng_GadgetID = G_KEY0 + a;
         ng.ng_Flags = PLACETEXT_LEFT;
         row_y[a] = y;
         g = g_keytxt[a] = CreateGadget(TEXT_KIND, g, &ng, GTTX_Text, (ULONG)keyname(a), GTTX_Border, TRUE, TAG_DONE);
@@ -365,9 +361,7 @@ static int open_window(void)
     g = g_port_g = CreateGadget(CYCLE_KIND, g, &ng, GTCY_Labels, (ULONG)(T == txt_pl ? port_pl : port_en),
                                 GTCY_Active, P.port, TAG_DONE);
     y += row_h + 4;
-    ng.ng_LeftEdge = lx; ng.ng_TopEdge = y; ng.ng_Width = 26; ng.ng_Height = fh + 4;
-    ng.ng_GadgetText = (UBYTE *)T[T_HUD]; ng.ng_GadgetID = G_HUD; ng.ng_Flags = PLACETEXT_RIGHT;
-    g = g_hud_g = CreateGadget(CHECKBOX_KIND, g, &ng, GTCB_Checked, P.hud, TAG_DONE);
+    /* RoboCop: bez pola napisu broni Urban Strike (użytkownik 2.12.2026) */
     ng.ng_LeftEdge = bx + bw + 8; ng.ng_TopEdge = y; ng.ng_Width = cw; ng.ng_Height = fh + 4;
     ng.ng_GadgetText = (UBYTE *)T[T_DEFAULT]; ng.ng_GadgetID = G_DEFAULT; ng.ng_Flags = PLACETEXT_IN;
     g = CreateGadget(BUTTON_KIND, g, &ng, TAG_DONE);
@@ -442,11 +436,11 @@ static int run_game(void)
     snprintf(cmd, sizeof cmd,
              "\"%sRoboCopNative\" \"%s\" bootstart 20000000 2000000000 NODEAD "
              "TRACE=none CLUT \"SOUND=%ssounds\" SNDOUT=%s ROTOR=%s CONTROL=%s "
-             "KEYS=%02X,%02X,%02X,%02X,%02X,%02X,%02X,%02X,%02X KEY_NEXTWEAPON=%02X JOYPORT=%d WEAPONHUD=%d "
+             "KEYS=%02X,%02X,%02X,%02X,%02X,%02X,%02X,%02X,%02X KEY_NEXTWEAPON=%02X JOYPORT=%d "
              "PADBTN=%d,%d,%d,%d,%d",
              dir, rom, dir, P.ahi ? "AHI" : "PAULA", P.rotor_real ? "REAL" : "MD", ctl_opt[P.control],
              P.keys[0], P.keys[1], P.keys[2], P.keys[3], P.keys[4], P.keys[5], P.keys[6], P.keys[7], P.keys[8],
-             P.keys[9], P.port ? 0 : 1, P.hud, P.pad[0], P.pad[1], P.pad[2], P.pad[3], P.pad[4]);
+             P.keys[9], P.port ? 0 : 1, P.pad[0], P.pad[1], P.pad[2], P.pad[3], P.pad[4]);
     /* Start asynchroniczny: program startowy kończy się zaraz po uruchomieniu gry
        (użytkownik 1.12.2026). Przy SYS_Asynch wejście i wyjście muszą być osobnymi
        uchwytami; po udanym starcie zamyka je system, po nieudanym – my. */
@@ -507,7 +501,7 @@ int main(void)
                         draw_lamps(0);
                         continue;
                     }
-                    for (int a = 0; a < 10; a++) {
+                    for (int a = 0; a < NROWS; a++) {
                         if (P.keys[a] != k) continue;
                         if (a < 4 && P.control != 0) continue;           /* kierunki z urządzenia */
                         lamp_key[a] = (UBYTE)down;
@@ -533,8 +527,7 @@ int main(void)
                         memset(lamp_key, 0, sizeof lamp_key); draw_lamps(1);
                     }
                     else if (id == G_PORT) { P.port = code; open_lowlevel(); }
-                    else if (id == G_HUD) P.hud = (gad->Flags & GFLG_SELECTED) != 0;
-                    else if (id >= G_CHG0 && id < G_CHG0 + 10) {
+                    else if (id >= G_CHG0 && id < G_CHG0 + NROWS) {
                         if (waiting >= 0) { int o = waiting; waiting = -1; waiting_pad = 0; show_key(o); }
                         waiting = id - G_CHG0;
                         if (P.control == 4 && waiting >= 4 && waiting <= 8) {   /* pad CD32: czekaj na przycisk */
@@ -550,10 +543,9 @@ int main(void)
                     else if (id == G_DEFAULT) {
                         memcpy(P.keys, def_keys, sizeof P.keys);
                         memcpy(P.pad, def_pad, sizeof P.pad);
-                        P.hud = 1; P.port = 0; waiting = -1; waiting_pad = 0;
-                        GT_SetGadgetAttrs(g_hud_g, win, NULL, GTCB_Checked, 1, TAG_DONE);
+                        P.port = 0; waiting = -1; waiting_pad = 0;
                         GT_SetGadgetAttrs(g_port_g, win, NULL, GTCY_Active, 0, TAG_DONE);
-                        for (int a = 4; a < 10; a++) show_key(a);
+                        for (int a = 4; a < NROWS; a++) show_key(a);
                         set_disabled();
                     }
                     else if (id == G_SAVE) prefs_save();

@@ -4,6 +4,10 @@ RoboCop vs Terminator fuer Amiga - Versionsgeschichte
 Fehler mit der Taste F10 im Spiel melden (speichert Spielstand und Bild).
 Die Versionsnummer angeben ("Version RoboCop" in der Shell).
 
+0.06 (2.12.2026)
+- Einstellungsfenster: die Steuerungsliste endet mit Pause, das Fenster
+  ist niedriger.
+
 0.05 (2.12.2026)
 - Einstellungsfenster: die Steuerungsliste zeigt die Aktionen des Spiels
   (Waffe wechseln, Schuss, Sprung, Start, Pause) und daneben die Taste
