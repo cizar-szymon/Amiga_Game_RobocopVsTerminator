@@ -4,6 +4,12 @@ RoboCop vs Terminator fuer Amiga - Versionsgeschichte
 Fehler mit der Taste F10 im Spiel melden (speichert Spielstand und Bild).
 Die Versionsnummer angeben ("Version RoboCop" in der Shell).
 
+0.05 (2.12.2026)
+- Einstellungsfenster: die Steuerungsliste zeigt die Aktionen des Spiels
+  (Waffe wechseln, Schuss, Sprung, Start, Pause) und daneben die Taste
+  oder den Knopf, der sie im gewaehlten Modus ausloest (Tastatur: Tasten,
+  Joystick: Knopf 1, Knopf 2, Leertaste, CD32-Pad: Knopffarben).
+
 0.04 (1.12.2026)
 - Die Musik jedes Levels spielt durch das ganze Level, zusammen mit den
   Effekten (auch Rauschen, Brummen) und nach einem verlorenen Leben.

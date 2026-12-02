@@ -57,8 +57,10 @@ static const char *txt_en[T_COUNT] = {
     "The game ROM is missing.\nPut your dump of the RoboCop versus The Terminator (Europe) cartridge\nas rom/robocop.md (2 MB) - see doc/Install.txt." };
 static const char **T = txt_en;
 
-static const char *act_pl[9] = { "Gora", "Dol", "Lewo", "Prawo", "Bron (A)", "Strzal (B)", "Skok (C)", "Start", "Pauza" };
-static const char *act_en[9] = { "Up", "Down", "Left", "Right", "Weapon (A)", "Fire (B)", "Jump (C)", "Start", "Pause" };
+/* Nazwy działań w grze, nie przyciski Segi (użytkownik 2.12.2026); w grze A = zmiana
+   broni, B = strzał, C = skok (main_native.c, input_joy). */
+static const char *act_pl[9] = { "Gora", "Dol", "Lewo", "Prawo", "Zmiana broni", "Strzal", "Skok", "Start", "Pauza" };
+static const char *act_en[9] = { "Up", "Down", "Left", "Right", "Switch weapon", "Fire", "Jump", "Start", "Pause" };
 static const char **ACT = act_en;
 
 /* Lista sterowania (użytkownik 1.12.2026): bez joysticka 1-przyciskowego (gra potrzebuje
@@ -182,6 +184,17 @@ static ULONG pad_prev = 0;
 struct Library *LowLevelBase = NULL;
 static void draw_lamps(int force);
 static const char *padname(int a) { return (T == txt_pl ? padname_pl : padname_en)[P.pad[a - 4]]; }
+/* Joystick 2-przyciskowy: działania 4-6 (broń, strzał, skok) na przyciskach 1, 2 i Spacji,
+   jak input_key / input_joy w grze; 2 = JOY2B (1 strzał, 2 skok, Spacja broń), 3 = JOY2A
+   (1 strzał, 2 broń, Spacja skok). NULL = działanie z klawisza. */
+static const char *joyname(int a)
+{
+    static const char *const pl[3] = { "Przycisk 1", "Przycisk 2", "Spacja" };
+    static const char *const en[3] = { "Button 1", "Button 2", "Space" };
+    static const signed char map[2][3] = { { 2, 0, 1 }, { 1, 0, 2 } };   /* [JOY2B, JOY2A][broń, strzał, skok] */
+    if ((P.control != 2 && P.control != 3) || a < 4 || a > 6) return NULL;
+    return (T == txt_pl ? pl : en)[map[P.control - 2][a - 4]];
+}
 
 /* Lampki przy wierszach (podgląd na żywo, 30.11.2026): świeci działanie, które
    gracz właśnie naciska (klawisz, joystick, pad), niebieska = broń wybrana
@@ -262,11 +275,13 @@ static void set_disabled(void)
                           GTTX_Text, (ULONG)src, TAG_DONE);
         GT_SetGadgetAttrs(g_chg[a], win, NULL, GA_Disabled, P.control != 0, TAG_DONE);
     }
-    /* pad CD32: bronie, mapa i pauza na przyciskach pada (do zmiany) – nazwy przycisków */
+    /* pad CD32: działania na przyciskach pada (do zmiany) – nazwy przycisków; joystick:
+       broń, strzał i skok na przyciskach 1, 2 i Spacji (stałe), Start i pauza z klawiszy */
     for (int a = 4; a < 9; a++) {
+        const char *j = joyname(a);
         GT_SetGadgetAttrs(g_keytxt[a], win, NULL, GA_Disabled, FALSE, GTTX_Text,
-                          (ULONG)(P.control == 4 ? padname(a) : keyname(a)), TAG_DONE);
-        GT_SetGadgetAttrs(g_chg[a], win, NULL, GA_Disabled, FALSE, TAG_DONE);
+                          (ULONG)(j ? j : P.control == 4 ? padname(a) : keyname(a)), TAG_DONE);
+        GT_SetGadgetAttrs(g_chg[a], win, NULL, GA_Disabled, j != NULL, TAG_DONE);
     }
 }
 
@@ -274,6 +289,7 @@ static void show_key(int a)
 {
     const char *t;
     if (waiting == a) t = waiting_pad ? T[T_PRESSPAD] : T[T_PRESS];
+    else if (joyname(a)) t = joyname(a);
     else if (P.control == 4 && a >= 4 && a <= 8) t = padname(a);
     else t = keyname(a);
     GT_SetGadgetAttrs(g_keytxt[a], win, NULL, GTTX_Text, (ULONG)t, TAG_DONE);
@@ -308,7 +324,7 @@ static int open_window(void)
     int top = scr->WBorTop + fh + 1;
     win_w = 400;
     lx = 20;
-    int bx = 140, bw = 140, cw = 92;              /* kolumna klawisza, przycisk „Zmień” */
+    int bx = 150, bw = 140, cw = 84;              /* nazwy działań do ~16 znaków */              /* kolumna klawisza, przycisk „Zmień” */
 
     g = CreateContext(&glist);
     memset(&ng, 0, sizeof ng);
@@ -486,6 +502,11 @@ int main(void)
                     show_key(a);
                 } else if (cls == IDCMP_RAWKEY && waiting < 0) {
                     int down = !(code & 0x80), k = code & 0x7F;
+                    if (k == 0x40 && (P.control == 2 || P.control == 3)) {   /* Spacja joysticka */
+                        lamp_key[P.control == 3 ? 6 : 4] = (UBYTE)down;
+                        draw_lamps(0);
+                        continue;
+                    }
                     for (int a = 0; a < 10; a++) {
                         if (P.keys[a] != k) continue;
                         if (a < 4 && P.control != 0) continue;           /* kierunki z urządzenia */

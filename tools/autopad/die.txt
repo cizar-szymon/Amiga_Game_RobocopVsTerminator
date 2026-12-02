@@ -1,0 +1,1 @@
+300:start+ 308:start- 400:start+ 408:start- 500:start+ 508:start- 600:start+ 608:start- 700:start+ 708:start- 800:start+ 808:start- 900:start+ 908:start- 1000:start+ 1008:start- 1100:start+ 1108:start- 1200:start+ 1208:start- 1400:right+

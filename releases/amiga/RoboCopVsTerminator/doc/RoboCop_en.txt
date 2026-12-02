@@ -28,7 +28,8 @@ Double-click "RoboCop". A settings window opens:
 
 - Sound: Paula (fastest) or AHI.
 - Controls: keyboard (keys can be changed), 2-button joystick (two layouts),
-  CD32 pad (buttons can be changed).
+  CD32 pad (buttons can be changed). Next to each game action the window
+  shows the key or button that triggers it.
 - Play saves the settings, starts the game and closes the window.
 
 The game runs like a European Mega Drive (PAL, 50 frames per second).

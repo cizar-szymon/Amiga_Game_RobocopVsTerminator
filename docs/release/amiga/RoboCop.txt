@@ -28,7 +28,8 @@ Kliknij dwa razy "RoboCop". Otwiera sie okno ustawien:
 
 - Dzwiek: Paula (najszybsza) albo AHI.
 - Sterowanie: klawiatura (klawisze do zmiany), joystick 2-przyciskowy
-  (dwa uklady), pad CD32 (przyciski do zmiany).
+  (dwa uklady), pad CD32 (przyciski do zmiany). Przy kazdym dzialaniu
+  gry okno pokazuje klawisz albo przycisk, ktory je uruchamia.
 - Graj zapisuje ustawienia, uruchamia gre i zamyka okno.
 
 Gra dziala jak europejska konsola Mega Drive (PAL, 50 klatek na sekunde).

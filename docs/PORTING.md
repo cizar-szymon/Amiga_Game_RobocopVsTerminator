@@ -21,7 +21,9 @@ Kod skopiowany z Urban Strike (`md/`, `port/pc/`, `port/amiga/native/`, `launche
 | 4 Optymalizacja | ✅ pełne tempo, render + wysłanie 12,7 → 9,9 ms na klatkę, wolne CPU w grze 13–22 → 31–39 % (z dźwiękiem 28–36 %) |
 | 5 Wydanie 0.01 (lokalnie) | ✅ `releases/amiga/RoboCopVsTerminator-0.01.zip` (132 KB, bez ROM-u i nagrań, 0 bajtów ROM-u), `private/RoboCopVsTerminator-0.01-full.zip` (30 MB: + ROM + 71 nagrań); test: UnZip na Amidze 1, `Version` 0.01 obu programów, okno startowe, gra z poleceniem okna. **Bez wysyłki** (GitHub, WARP HUB, RP4 – po decyzjach) |
 | 5 Wydanie 0.02 | ✅ poprawki `md/` z Contry (maska pióra 64, wypełnianie VRAM przez DMA), historia wydań PL/EN/DE; `releases/amiga/RoboCopVsTerminator-0.02.zip` (135 KB, 0 bajtów ROM-u), `private/RoboCopVsTerminator-0.02-full.zip` (30 MB); `check_release.py`: all the same in git; test: publiczny ZIP rozpakowany w `RAM:` Amigi 1, `Version` 0.02 obu programów, gra z AUTOSTART do poziomu 1 (4530 klatek, 0 fallbacków bus error), zamknięcie Ctrl-C. GitHub `main` (push na prośbę użytkownika przez koordynatora); RP4 robi koordynator |
-| 5 Wydanie 0.03 | ✅ F10 przez wspólny WarpReport (w szufladzie gry, bit E), opisy F10 PL/EN i README, historia wydań PL/EN/DE; `releases/amiga/RoboCopVsTerminator-0.03.zip` (150 KB, 0 bajtów ROM-u), `private/RoboCopVsTerminator-0.03-full.zip` (30 MB); `check_release.py`: all the same in git; test Amiga 1: publiczny ZIP w `RAM:`, `Version` 0.03 obu programów, AUTOSTART do poziomu 1, F10 → okno WarpReport na Workbenchu → Ctrl-C (rc 5) → gra dalej, 0 fallbacków |
+| 5 Wydanie 0.03 | ✅ F10 przez wspólny WarpReport (w szufladzie gry, bit E), opisy F10 PL/EN i README, historia wydań PL/EN/DE; `releases/amiga/RoboCopVsTerminator-0.03.zip` (150 KB, 0 bajtów ROM-u), `private/RoboCopVsTerminator-0.03-full.zip` (30 MB); `check_release.py`: all the same in git; test Amiga 1: publiczny ZIP w `RAM:`, `Version` 0.03 obu programów, AUTOSTART do poziomu 1, F10 → okno WarpReport na Workbenchu → Ctrl-C (rc 5) → gra dalej, 0 fallbacków (0.03 nie trafiło na GitHub – od razu 0.04) |
+| 5 Wydanie 0.04 | ✅ muzyka (indeks nagrań: pętle efektów w zestawie 2), powrót ekranu po WarpReport, Play zamyka program startowy, joystick 2-przyciskowy (2 układy, Spacja), `rc_in_game` na wszystkich poziomach; `RoboCopVsTerminator-0.04.zip` (152 KB, 0 bajtów ROM-u, 25 wpisów), pełny `private/RoboCopVsTerminator-0.04-full.zip` (30 MB, nowy `sounds/index.txt`); `check_release.py`: all the same in git; test WinUAE: UnZip w `RAM:`, `Version` 0.04 obu programów, okno startowe → Play → gra (intro), 0 fallbacków; GitHub `main` `064f29d` (258 plików, 0 bajtów ROM-u) |
+| 5 Wydanie 0.05 | ✅ okno startowe: nazwy działań gry i klawisz / przycisk według trybu (test WinUAE, oglądane na Amidze 2 w `RoboCop-test`); `RoboCopVsTerminator-0.05.zip` (152 432 B, 0 bajtów ROM-u w 22 plikach), pełny `private/RoboCopVsTerminator-0.05-full.zip` (30 MB); `check_release.py`: 21 plików, all the same in git; push na GitHub i RP4 ⏳ (czeka na zgodę) |
 
 ## ROM
 
@@ -137,7 +139,7 @@ przewijany blitterem, sprite'y niskie (0,7 ms) i plany wysokie (1,1 ms).
 
 ## Dźwięk – nagrania (1.12.2026)
 
-- 85 sekwencji nagranych na PC (`port/pc/build/rec.ps1`, kilka procesów równolegle, ok. 0,7× czasu
+- 85 sekwencji nagranych na PC (`tools/pc/rec.ps1`, kilka procesów równolegle, ok. 0,7× czasu
   rzeczywistego), 71 niecichych → `private/sounds/amiga` (41 MB). Cisza: `$2C–$2E`, `$43–$45`, `$48–$4A`,
   `$4C–$4E`, `$50`, `$51` (sekwencje bez dźwięku w tym ustawieniu).
 - Muzyka (zestaw 1): `$00–$09`; zapętlone też `$25`, `$26`, `$2F`, `$30`, `$41`. Muzyka jest mono (L−R ≈ 0)
@@ -285,6 +287,19 @@ Strona gry gotowa (`main_native.c`: `bug_ext_path`, `bug_external`, stan `BUG_EX
   0 procesów. `Avail FLUSH` przed/po (drugi przebieg): WinUAE Chip 0, Fast +1040 B; Amiga 2 Chip 0, Fast −1168 B
   (po usunięciu plików zgłoszenia; bufor logu w `RAM:`). Amiga 2 w tym samym przebiegu: F10 → WarpReport → Ctrl-C →
   ekran gry z przodu.
+
+## Program startowy: nazwy działań i klawisze według trybu (decyzja użytkownika 2.12.2026, wszystkie porty Mega Drive)
+
+- Lista sterowania pokazuje działania gry zamiast przycisków Segi: „Zmiana broni / Switch weapon” (A),
+  „Strzal / Fire” (B), „Skok / Jump” (C), Start, Pauza (przypisanie A/B/C jak `input_joy` w grze). Okno nie ma DE.
+- Pole obok działania zmienia się z trybem: Klawiatura – klawisze (domyślnie A, Z, X, Return, P, do zmiany);
+  Joystick JOY2A – broń „Przycisk 2”, strzał „Przycisk 1”, skok „Spacja”; JOY2B – broń „Spacja”, strzał
+  „Przycisk 1”, skok „Przycisk 2” (te trzy bez „Zmień”, Start i pauza dalej z klawiszy); Pad CD32 – kolory
+  przycisków (domyślnie Zielony, Czerwony, Niebieski, Play, Żółty, do zmiany). Lampka Spacji przy joysticku
+  świeci w wierszu skoku / broni.
+- Kolumna pól przesunięta o 10 px (miejsce na „Switch weapon”), przycisk „Zmień” 84 px; okno nadal 400 px.
+- Test WinUAE (A1200 OS 3.2, okno po angielsku): zrzuty czterech trybów – teksty mieszczą się, pola zgodne
+  z grą. Wersji polskiej nie oglądano (teksty krótsze od angielskich).
 
 ## Pułapki tego portu
 

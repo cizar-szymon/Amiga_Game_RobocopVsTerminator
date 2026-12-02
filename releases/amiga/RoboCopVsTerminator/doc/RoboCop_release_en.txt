@@ -4,6 +4,12 @@ RoboCop vs Terminator for Amiga - release history
 Report bugs with the F10 key in the game (saves the game state and picture).
 Give the release number ("Version RoboCop" in the Shell).
 
+0.05 (2.12.2026)
+- Settings window: the controls list shows the game actions (switch
+  weapon, fire, jump, Start, pause) and next to each the key or button
+  that triggers it in the chosen mode (keyboard: keys, joystick:
+  Button 1, Button 2, Space, CD32 pad: button colours).
+
 0.04 (1.12.2026)
 - The music of every level plays through the whole level, together with
   the effects (also hiss, buzzing) and after a lost life.
