@@ -4,6 +4,12 @@ RoboCop vs Terminator fuer Amiga - Versionsgeschichte
 Fehler mit der Taste F10 im Spiel melden (speichert Spielstand und Bild).
 Die Versionsnummer angeben ("Version RoboCop" in der Shell).
 
+0.07 (3.12.2026)
+- Das Bild steht in der Mitte mit schwarzen Balken, wenn die Karte einen
+  320x240-Bildschirm liefert.
+- Das Spiel startet mit den Einstellungen einer frisch eingeschalteten
+  Konsole.
+
 0.06 (2.12.2026)
 - Einstellungsfenster: die Steuerungsliste endet mit Pause, das Fenster
   ist niedriger.

@@ -4,6 +4,10 @@ RoboCop vs Terminator dla Amigi - historia wydan
 Bledy zglaszaj klawiszem F10 w grze (zapisuje stan gry i obraz). Podaj numer
 wydania ("Version RoboCop" w Shellu).
 
+0.07 (3.12.2026)
+- Obraz na srodku ekranu z czarnymi pasami, gdy karta daje ekran 320x240.
+- Gra startuje z ustawieniami jak konsola po wlaczeniu.
+
 0.06 (2.12.2026)
 - Okno ustawien: lista sterowania konczy sie na pauzie, okno jest nizsze.
 

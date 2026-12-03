@@ -24,7 +24,8 @@ Kod skopiowany z Urban Strike (`md/`, `port/pc/`, `port/amiga/native/`, `launche
 | 5 Wydanie 0.03 | ✅ F10 przez wspólny WarpReport (w szufladzie gry, bit E), opisy F10 PL/EN i README, historia wydań PL/EN/DE; `releases/amiga/RoboCopVsTerminator-0.03.zip` (150 KB, 0 bajtów ROM-u), `private/RoboCopVsTerminator-0.03-full.zip` (30 MB); `check_release.py`: all the same in git; test Amiga 1: publiczny ZIP w `RAM:`, `Version` 0.03 obu programów, AUTOSTART do poziomu 1, F10 → okno WarpReport na Workbenchu → Ctrl-C (rc 5) → gra dalej, 0 fallbacków (0.03 nie trafiło na GitHub – od razu 0.04) |
 | 5 Wydanie 0.04 | ✅ muzyka (indeks nagrań: pętle efektów w zestawie 2), powrót ekranu po WarpReport, Play zamyka program startowy, joystick 2-przyciskowy (2 układy, Spacja), `rc_in_game` na wszystkich poziomach; `RoboCopVsTerminator-0.04.zip` (152 KB, 0 bajtów ROM-u, 25 wpisów), pełny `private/RoboCopVsTerminator-0.04-full.zip` (30 MB, nowy `sounds/index.txt`); `check_release.py`: all the same in git; test WinUAE: UnZip w `RAM:`, `Version` 0.04 obu programów, okno startowe → Play → gra (intro), 0 fallbacków; GitHub `main` `064f29d` (258 plików, 0 bajtów ROM-u) |
 | 5 Wydanie 0.05 | ✅ okno startowe: nazwy działań gry i klawisz / przycisk według trybu (test WinUAE, oglądane na Amidze 2 w `RoboCop-test`); `RoboCopVsTerminator-0.05.zip` (152 432 B, 0 bajtów ROM-u w 22 plikach), pełny `private/RoboCopVsTerminator-0.05-full.zip` (30 MB); `check_release.py`: 21 plików, all the same in git; GitHub `main` `183de66` (271 plików, 0 bajtów ROM-u; ZIP na raw.githubusercontent.com 200, md5 zgodne); RP4 ⏳ |
-| 5 Wydanie 0.06 | ✅ lista sterowania okna startowego bez pustego wiersza (okno niższe), bez napisu broni Urban Strike (okno i gra); `RoboCopVsTerminator-0.06.zip` (151 494 B, 0 bajtów ROM-u w 22 plikach), pełny `private/RoboCopVsTerminator-0.06-full.zip` (30 241 953 B); GitHub ⏳; RP4 ⏳ (koordynator) |
+| 5 Wydanie 0.06 | ✅ lista sterowania okna startowego bez pustego wiersza (okno niższe), bez napisu broni Urban Strike (okno i gra); `RoboCopVsTerminator-0.06.zip` (151 494 B, 0 bajtów ROM-u w 22 plikach), pełny `private/RoboCopVsTerminator-0.06-full.zip` (30 241 953 B); `check_release.py`: 21 plików, all the same in git; GitHub `main` `c61dc92` (271 plików, 0 bajtów ROM-u; ZIP na raw.githubusercontent.com 200, md5 zgodne); RP4 ⏳ (koordynator) |
+| 5 Wydanie 0.07 | ✅ wspólne poprawki portów MD (`is_md_io`, ekran o wysokości trybu RTG z czarnymi pasami, rejestry sterujące portów); `RoboCopVsTerminator-0.07.zip` (152 263 B, 0 bajtów ROM-u w 22 plikach), pełny `private/RoboCopVsTerminator-0.07-full.zip` (30 242 722 B); `check_release.py`: 21 plików, all the same in git; test paczki na Amidze pominięty (decyzja użytkownika 3.12.2026: „nie rób już testów, tylko wydanie”; ten sam kod testowany na Amidze 1 przed wydaniem); GitHub ⏳; RP4 ⏳ (koordynator) |
 
 ## ROM
 
@@ -325,6 +326,34 @@ Strona gry gotowa (`main_native.c`: `bug_ext_path`, `bug_external`, stan `BUG_EX
   bez dziury, 9 wierszy; Zapisz (`clickgad` 42) zapisuje plik bez `WEAPONHUD`. Gra `CONTROL=JOY2B WEAPONHUD=1
   AUTOSTART`, `clutshot` w rozgrywce poziomu 1: program 0.05 rysuje „FIRE1: GUN” w prawym górnym rogu, nowy
   nic (ten sam kadr bez napisu). Bez nowego numeru wersji.
+
+## Wspólne poprawki portów Mega Drive z BattleTech / SoR2 (3.12.2026, `MegaDrive_PORTING.md` rozdz. 8)
+
+| Punkt | Dotyczy RoboCopa? | Co zrobione |
+|---|---|---|
+| 1. `is_md_io()` maskował adres do 24 bitów | tak (ten sam `bus_fast.c`) | pierwsza linia: górny bajt tylko `$00` / `$FF` (BattleTech `9a8a0cb`) |
+| 2. Ekran RTG niższy niż tryb | tak (ekran 320×224, tryb z `p96BestModeIDTags`) | wysokość ekranu z `DTAG_DIMS` (gdy 225–256 linii), obraz na środku, pasy piórem 255 (czarne) w `blit_move16` i `WriteChunkyPixels`; log `[ekran] … ekran 320xH, obraz od linii y0` (BattleTech `c8d245e`). Ekran gry zawsze 320 szerokości, inne tryby VDP rysuje renderer w tym samym buforze |
+| 3. Rejestry sterujące portów `$A10008–$A1000D` | tak (kod startowy Segi `$21E: tst.l $A10008 / tst.w $A1000C`) | `$A10009/B/D` = ostatni zapis (po włączeniu 0), `$A10008/A/C` = 0 (BattleTech `d5c9c5d`, w `md/md.c`, wspólne dla PC i Amigi) |
+| 4. `lines_slow` bez `md_render_pk_forget` | nie | RoboCop nie ma `vdp_lines.inc` ani zachowanego tła (renderer `vdp_render.c` z Urban Strike) |
+| 5. Częstotliwość w nagłówku WAV | nie | gra tylko PAL (Europe); nagrania z zegarem PAL (Z80 3 546 893 Hz, próbka YM co 67,2 cyklu Z80 = 52 781 Hz) – nagłówek 52 781 Hz jest dobry |
+
+- Punkt 3 – porównanie z MAME 0.289 (`megadriv`, `dump_state.lua`, bez wejść), RAM 68k w klatkach 100 / 300 / 600 /
+  1200 / 2400: przed i po poprawce wszystkie różnice z MAME tylko w obszarze stosu `$FFF03D–$FFF077` (adresy powrotu /
+  SR zapisane w chwili przerwania, zależne od taktowania) i jeden bajt `$FFF1E4` (ten sam przed i po). Zmienne gry
+  (życia, opcje, stan) takie jak w MAME, więc ustawienia domyślne RoboCopa nie zależą od tej ścieżki.
+- PC `US_CHECK_RENDER=1 US_LUT1719=1`: `long.txt` 9000 klatek i `walk_l2.txt` 12 000 klatek – **0 różnic**
+  (1,5 mld pikseli). Testu na nieczyszczoną pamięć (`US_PLANE_ZERO`) RoboCop nie ma.
+- Punkt 5 – nagrywarka (`US_GEMSREC`, uwaga z SoR2: tam do klatki dochodziły cykle sterownika gry): RoboCop w czasie
+  nagrania nie wykonuje kodu 68k (komendy wprost do bufora Z80), klatka = `g_cycles_per_frame`. Wszystkie 85 nagrań
+  w `private/sounds/raw`: **1055,62 próbki na klatkę** (PAL 52 781 / 50 = 1055,6), nagłówek 52 781 Hz – bez błędu,
+  nagrań nie trzeba przegrywać.
+- Amiga 1 (A1200 + Warp 1260, 3.12.2026), program testowy w `RAM:`, ROM i nagrania z `Work:Games/RoboCopVsTerminator`,
+  `CLUT AUTOSTART`, klawiatura: tryb RTG „csgfx:320x240 8bit” → log `ekran 320x240, obraz od linii 8`; `clutshot`
+  320×240: pasy 8 linii u góry i u dołu czarne (tylko kolor 0,0,0) na logo, w rozgrywce poziomu 1, w okienku Esc
+  i po Esc (ekran startowy z prawami); bus error 575 809, fallback 0, zamian buforów 32 / 0 nieudanych; Esc → okienko
+  „QUIT THIS GAME?” → Esc → początek gry; koniec Ctrl-C, w `Status` brak procesu. `Avail FLUSH` przed / po (pliki
+  testowe usunięte): Chip 0, Fast 0 B różnicy.
+- Commit `8559832` (kod, lokalnie, bez wydania).
 
 ## Pułapki tego portu
 
